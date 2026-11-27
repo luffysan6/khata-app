@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '../theme-hook';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetHeader } from './SheetHeader';
 
 export interface PickerOption {
   id: string;
@@ -32,38 +33,9 @@ export function PickerSheet({
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose} maxHeightPercent="65%">
-      <View
-        style={[
-          styles.header,
-          {
-            paddingHorizontal: theme.spacing.lg,
-            paddingVertical: theme.spacing.md,
-            borderBottomWidth: theme.touch.hairline,
-            borderBottomColor: theme.colors.border.hairline,
-          },
-        ]}
-      >
-        <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-          {title}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          hitSlop={8}
-          android_ripple={{ color: theme.colors.ripple }}
-          onPress={onClose}
-          style={[
-            styles.closeButton,
-            { minWidth: theme.touch.minTarget, minHeight: theme.touch.minTarget },
-          ]}
-        >
-          <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-            Close
-          </Text>
-        </Pressable>
-      </View>
+      <SheetHeader title={title} onClose={onClose} closeLabel="Close" />
 
-      <ScrollView style={[styles.list, { paddingBottom: theme.spacing.lg }]}>
+      <ScrollView style={styles.list} contentContainerStyle={{ paddingBottom: theme.spacing.lg }}>
         {options.map((option, idx) => {
           const selected = option.id === selectedId;
           const isLast = idx === options.length - 1;
@@ -82,6 +54,7 @@ export function PickerSheet({
                   minHeight: theme.touch.minTarget,
                   paddingHorizontal: theme.spacing.lg,
                   paddingVertical: theme.spacing.md,
+                  backgroundColor: selected ? theme.colors.bg.subtle : theme.colors.bg.surface,
                   borderBottomWidth: isLast ? 0 : theme.touch.hairline,
                   borderBottomColor: theme.colors.border.hairline,
                 },
@@ -91,11 +64,11 @@ export function PickerSheet({
                 {option.dotColor ? (
                   <View style={[styles.dot, { backgroundColor: option.dotColor }]} />
                 ) : null}
-                <View>
+                <View style={styles.rowText}>
                   <Text
                     style={[
                       selected ? theme.typography.bodyMedium : theme.typography.body,
-                      { color: selected ? theme.colors.accentInk : theme.colors.ink.primary },
+                      { color: theme.colors.ink.primary },
                     ]}
                   >
                     {option.label}
@@ -120,15 +93,6 @@ export function PickerSheet({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  closeButton: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
   list: {
     width: '100%',
   },
@@ -138,8 +102,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   rowLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    paddingRight: 12,
+  },
+  rowText: {
+    flex: 1,
   },
   dot: {
     width: 8,

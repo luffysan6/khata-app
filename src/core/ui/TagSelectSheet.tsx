@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { useAppTheme } from '../theme-hook';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetHeader } from './SheetHeader';
 
 export interface TagSelectOption {
   id: string;
@@ -63,34 +64,7 @@ export function TagSelectSheet({
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose} maxHeightPercent="75%">
-      <View
-        style={[
-          styles.header,
-          {
-            paddingHorizontal: theme.spacing.lg,
-            paddingVertical: theme.spacing.md,
-            borderBottomWidth: theme.touch.hairline,
-            borderBottomColor: theme.colors.border.hairline,
-          },
-        ]}
-      >
-        <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-          {title}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          android_ripple={{ color: theme.colors.ripple }}
-          onPress={onClose}
-          style={[
-            styles.closeBtn,
-            { minHeight: theme.touch.minTarget, minWidth: theme.touch.minTarget },
-          ]}
-        >
-          <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-            Done
-          </Text>
-        </Pressable>
-      </View>
+      <SheetHeader title={title} onClose={onClose} />
 
       {onCreateTag ? (
         <View
@@ -166,7 +140,10 @@ export function TagSelectSheet({
         </Text>
       ) : null}
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: theme.spacing.xl }}
+      >
         {options.length === 0 ? (
           <View style={{ padding: theme.spacing.xl, alignItems: 'center' }}>
             <Text style={[theme.typography.body, { color: theme.colors.ink.muted }]}>
@@ -219,15 +196,6 @@ export function TagSelectSheet({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  closeBtn: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
   addRow: {
     flexDirection: 'row',
     alignItems: 'center',

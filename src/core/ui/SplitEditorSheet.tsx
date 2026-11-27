@@ -411,7 +411,7 @@ export function SplitEditorSheet({
 
             <Pressable
               accessibilityRole="button"
-              android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+              android_ripple={{ color: theme.colors.rippleOnAccent }}
               onPress={handleSave}
               style={[
                 styles.primaryBtn,
@@ -419,7 +419,7 @@ export function SplitEditorSheet({
                   minHeight: 52,
                   borderRadius: theme.radius.control,
                   backgroundColor: theme.colors.accent,
-                  opacity: canApply ? 1 : 0.65,
+                  opacity: canApply ? 1 : 0.45,
                 },
               ]}
             >

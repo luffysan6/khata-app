@@ -12,6 +12,7 @@ import {
 import { EventBus } from '../event-bus';
 import { formatIndianInteger, formatMoney, parseRupeesToMinor, sumMinor } from '../money';
 import { ModuleRegistry } from '../registry';
+import { darkColors, lightColors, spacing, touch } from '../theme';
 import { createId } from '../ulid';
 
 describe('money utils', () => {
@@ -123,5 +124,52 @@ describe('event bus and module registry', () => {
     });
 
     expect(createdSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+function relativeLuminance(hex: string): number {
+  const parts = hex.replace('#', '').match(/.{2}/g);
+  if (!parts || parts.length !== 3) {
+    throw new Error(`Invalid hex color: ${hex}`);
+  }
+  const channels = parts.map((part) => {
+    const value = Number.parseInt(part, 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastRatio(bg: string, fg: string): number {
+  const l1 = relativeLuminance(bg);
+  const l2 = relativeLuminance(fg);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+describe('minimal theme tokens and WCAG AA contrast', () => {
+  it('enforces the 4pt spacing scale and 48dp minimum touch target', () => {
+    expect(Object.values(spacing)).toEqual([4, 8, 12, 16, 24, 32]);
+    expect(touch.minTarget).toBeGreaterThanOrEqual(48);
+  });
+
+  it('passes WCAG 2.2 AA (>= 4.5:1) across Light and Dark surfaces', () => {
+    for (const palette of [lightColors, darkColors]) {
+      const surfaces = [palette.bg.canvas, palette.bg.surface, palette.bg.subtle];
+      const foregrounds = [
+        palette.ink.primary,
+        palette.ink.secondary,
+        palette.ink.muted,
+        palette.accentInk,
+        palette.money.income,
+        palette.money.expense,
+        palette.money.danger,
+        palette.money.warning,
+      ];
+      for (const bg of surfaces) {
+        for (const fg of foregrounds) {
+          expect(contrastRatio(bg, fg)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      expect(contrastRatio(palette.accent, palette.onAccent)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

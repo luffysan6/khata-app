@@ -84,6 +84,10 @@ export function BottomSheetModal({
               backgroundColor: theme.colors.bg.surface,
               borderTopLeftRadius: theme.radius.sheet,
               borderTopRightRadius: theme.radius.sheet,
+              borderTopWidth: theme.touch.hairline,
+              borderLeftWidth: theme.touch.hairline,
+              borderRightWidth: theme.touch.hairline,
+              borderColor: theme.colors.border.hairline,
             },
           ]}
         >

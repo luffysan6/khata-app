@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '../theme-hook';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetHeader } from './SheetHeader';
 
 interface AttachmentPickerSheetProps {
   visible: boolean;
@@ -25,33 +26,9 @@ export function AttachmentPickerSheet({
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
-      <View style={{ paddingBottom: theme.spacing.lg }}>
-        <View
-          style={[
-            styles.header,
-            {
-              paddingHorizontal: theme.spacing.lg,
-              paddingVertical: theme.spacing.md,
-              borderBottomWidth: theme.touch.hairline,
-              borderBottomColor: theme.colors.border.hairline,
-            },
-          ]}
-        >
-          <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-            Receipt or photo
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={onClose}
-            style={[styles.closeBtn, { minWidth: theme.touch.minTarget, minHeight: theme.touch.minTarget }]}
-          >
-            <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-              Close
-            </Text>
-          </Pressable>
-        </View>
+      <SheetHeader title="Receipt or photo" onClose={onClose} closeLabel="Close" />
 
+      <View style={{ paddingBottom: theme.spacing.lg }}>
         <Pressable
           accessibilityRole="button"
           android_ripple={{ color: theme.colors.ripple }}
@@ -129,15 +106,6 @@ export function AttachmentPickerSheet({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  closeBtn: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

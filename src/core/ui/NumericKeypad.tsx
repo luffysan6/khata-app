@@ -49,8 +49,10 @@ export const NumericKeypad = memo(function NumericKeypad({
                   {
                     minHeight: 52,
                     borderRadius: theme.radius.compact,
+                    borderWidth: theme.touch.hairline,
+                    borderColor: theme.colors.border.hairline,
                     backgroundColor: pressed ? theme.colors.bg.subtle : theme.colors.bg.surface,
-                    opacity: isDecimalDisabled ? 0.3 : 1,
+                    opacity: isDecimalDisabled ? 0.35 : 1,
                   },
                 ]}
               >
@@ -58,14 +60,13 @@ export const NumericKeypad = memo(function NumericKeypad({
                   <MaterialIcons
                     name="backspace"
                     size={22}
-                    color={theme.colors.ink.primary}
+                    color={theme.colors.ink.secondary}
                   />
                 ) : (
                   <Text
                     style={[
-                      theme.typography.title,
-                      theme.typography.amountTabular,
-                      { color: theme.colors.ink.primary, fontWeight: '500' },
+                      theme.typography.keypadDigit,
+                      { color: theme.colors.ink.primary },
                     ]}
                   >
                     {key}

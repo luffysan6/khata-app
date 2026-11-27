@@ -69,10 +69,10 @@ export function UndoBanner({ bottomOffset = 16 }: UndoBannerProps) {
             paddingLeft: theme.spacing.lg,
             paddingRight: theme.spacing.xs,
             borderRadius: theme.radius.control,
-            backgroundColor: theme.colors.bg.surface,
+            backgroundColor: theme.colors.accent,
             borderWidth: theme.touch.hairline,
-            borderColor: theme.colors.border.hairline,
-            gap: theme.spacing.sm,
+            borderColor: theme.colors.border.strong,
+            gap: theme.spacing.xs,
           },
         ]}
       >
@@ -82,7 +82,7 @@ export function UndoBanner({ bottomOffset = 16 }: UndoBannerProps) {
           style={[
             theme.typography.body,
             styles.message,
-            { color: theme.colors.ink.primary },
+            { color: theme.colors.onAccent },
           ]}
         >
           {current.message}
@@ -90,7 +90,7 @@ export function UndoBanner({ bottomOffset = 16 }: UndoBannerProps) {
 
         <Pressable
           accessibilityRole="button"
-          android_ripple={{ color: theme.colors.ripple }}
+          android_ripple={{ color: theme.colors.rippleOnAccent }}
           onPress={handleUndo}
           disabled={busy}
           style={[
@@ -102,7 +102,7 @@ export function UndoBanner({ bottomOffset = 16 }: UndoBannerProps) {
             },
           ]}
         >
-          <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
+          <Text style={[theme.typography.bodyMedium, { color: theme.colors.onAccent }]}>
             {current.undoLabel}
           </Text>
         </Pressable>
@@ -110,14 +110,14 @@ export function UndoBanner({ bottomOffset = 16 }: UndoBannerProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Dismiss undo"
-          android_ripple={{ color: theme.colors.ripple }}
+          android_ripple={{ color: theme.colors.rippleOnAccent }}
           onPress={() => dismissUndo(current.id)}
           style={[
             styles.closeBtn,
             { minWidth: theme.touch.minTarget, minHeight: theme.touch.minTarget },
           ]}
         >
-          <MaterialIcons name="close" size={18} color={theme.colors.ink.muted} />
+          <MaterialIcons name="close" size={18} color={theme.colors.onAccent} />
         </Pressable>
       </View>
     </View>
