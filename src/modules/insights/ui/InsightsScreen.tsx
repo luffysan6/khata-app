@@ -127,12 +127,13 @@ export function InsightsScreen() {
             <View
               style={{
                 paddingHorizontal: theme.spacing.lg,
-                paddingVertical: theme.spacing.sm,
+                paddingTop: theme.spacing.xl,
+                paddingBottom: theme.spacing.sm,
                 borderBottomWidth: theme.touch.hairline,
                 borderBottomColor: theme.colors.border.hairline,
               }}
             >
-              <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
+              <Text style={[theme.typography.sectionTitle, { color: theme.colors.ink.muted }]}>
                 {`Category spend vs ${report.previousMonthLabel}`}
               </Text>
             </View>
@@ -215,12 +216,13 @@ export function InsightsScreen() {
                 <View
                   style={{
                     paddingHorizontal: theme.spacing.lg,
-                    paddingVertical: theme.spacing.sm,
+                    paddingTop: theme.spacing.xl,
+                    paddingBottom: theme.spacing.sm,
                     borderBottomWidth: theme.touch.hairline,
                     borderBottomColor: theme.colors.border.hairline,
                   }}
                 >
-                  <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
+                  <Text style={[theme.typography.sectionTitle, { color: theme.colors.ink.muted }]}>
                     Budget daily pace
                   </Text>
                 </View>
@@ -268,12 +270,13 @@ export function InsightsScreen() {
             <View
               style={{
                 paddingHorizontal: theme.spacing.lg,
-                paddingVertical: theme.spacing.sm,
+                paddingTop: theme.spacing.xl,
+                paddingBottom: theme.spacing.sm,
                 borderBottomWidth: theme.touch.hairline,
                 borderBottomColor: theme.colors.border.hairline,
               }}
             >
-              <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
+              <Text style={[theme.typography.sectionTitle, { color: theme.colors.ink.muted }]}>
                 Recurring vs discretionary
               </Text>
             </View>
@@ -321,12 +324,13 @@ export function InsightsScreen() {
                 <View
                   style={{
                     paddingHorizontal: theme.spacing.lg,
-                    paddingVertical: theme.spacing.sm,
+                    paddingTop: theme.spacing.xl,
+                    paddingBottom: theme.spacing.sm,
                     borderBottomWidth: theme.touch.hairline,
                     borderBottomColor: theme.colors.border.hairline,
                   }}
                 >
-                  <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
+                  <Text style={[theme.typography.sectionTitle, { color: theme.colors.ink.muted }]}>
                     Top notes this month
                   </Text>
                 </View>
@@ -368,12 +372,13 @@ export function InsightsScreen() {
             <View
               style={{
                 paddingHorizontal: theme.spacing.lg,
-                paddingVertical: theme.spacing.sm,
+                paddingTop: theme.spacing.xl,
+                paddingBottom: theme.spacing.sm,
                 borderBottomWidth: theme.touch.hairline,
                 borderBottomColor: theme.colors.border.hairline,
               }}
             >
-              <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
+              <Text style={[theme.typography.sectionTitle, { color: theme.colors.ink.muted }]}>
                 6-month cashflow
               </Text>
             </View>

@@ -14,7 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   BottomSheetModal,
+  ScreenHeader,
   SegmentedControl,
+  SheetHeader,
   eventBus,
   formatMoney,
   minorToKeypadString,
@@ -283,45 +285,35 @@ export function AccountsScreen() {
       edges={['top']}
       style={[styles.container, { backgroundColor: theme.colors.bg.canvas }]}
     >
-      <View
-        style={[
-          styles.header,
-          {
-            paddingHorizontal: theme.spacing.lg,
-            backgroundColor: theme.colors.bg.surface,
-            borderBottomWidth: theme.touch.hairline,
-            borderBottomColor: theme.colors.border.hairline,
-          },
-        ]}
-      >
-        <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-          Accounts
-        </Text>
-        <View style={[styles.headerActions, { gap: theme.spacing.sm }]}>
-          <Pressable
-            accessibilityRole="button"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={() =>
-              router.push({ pathname: '/capture', params: { from: 'ledger', type: 'transfer' } })
-            }
-            style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
-          >
-            <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.secondary }]}>
-              Transfer
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={openCreate}
-            style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
-          >
-            <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-              Add
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+      <ScreenHeader
+        title="Accounts"
+        rightSlot={
+          <View style={[styles.headerActions, { gap: theme.spacing.xs }]}>
+            <Pressable
+              accessibilityRole="button"
+              android_ripple={{ color: theme.colors.ripple }}
+              onPress={() =>
+                router.push({ pathname: '/capture', params: { from: 'ledger', type: 'transfer' } })
+              }
+              style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
+            >
+              <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.secondary }]}>
+                Transfer
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              android_ripple={{ color: theme.colors.ripple }}
+              onPress={openCreate}
+              style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
+            >
+              <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
+                Add
+              </Text>
+            </Pressable>
+          </View>
+        }
+      />
 
       <View
         style={[
@@ -360,7 +352,7 @@ export function AccountsScreen() {
           onPress={() => setShowArchived((prev) => !prev)}
           style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
         >
-          <Text style={[theme.typography.meta, { color: theme.colors.ink.secondary }]}>
+          <Text style={[theme.typography.metaMedium, { color: theme.colors.ink.secondary }]}>
             {showArchived ? 'Hide archived' : 'Show archived'}
           </Text>
         </Pressable>
@@ -395,7 +387,7 @@ export function AccountsScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Add entry"
-        android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+        android_ripple={{ color: theme.colors.rippleOnAccent }}
         onPress={() => router.push('/capture?from=ledger')}
         style={[
           styles.fab,
@@ -404,6 +396,8 @@ export function AccountsScreen() {
             bottom: theme.spacing.lg,
             borderRadius: theme.radius.control,
             backgroundColor: theme.colors.accent,
+            borderWidth: theme.touch.hairline,
+            borderColor: theme.colors.border.strong,
           },
         ]}
       >
@@ -411,24 +405,14 @@ export function AccountsScreen() {
       </Pressable>
 
       <BottomSheetModal visible={sheetOpen} onClose={() => setSheetOpen(false)} maxHeightPercent="85%">
+        <SheetHeader
+          title={editingAccount ? 'Edit account' : 'New account'}
+          onClose={() => setSheetOpen(false)}
+          closeLabel="Close"
+        />
+
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
-            <View style={styles.sheetHeader}>
-              <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-                {editingAccount ? 'Edit account' : 'New account'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                android_ripple={{ color: theme.colors.ripple }}
-                onPress={() => setSheetOpen(false)}
-                style={[styles.textBtn, { minHeight: theme.touch.minTarget }]}
-              >
-                <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-                  Close
-                </Text>
-              </Pressable>
-            </View>
-
             <View style={{ gap: theme.spacing.xs }}>
               <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>Name</Text>
               <TextInput
@@ -443,6 +427,8 @@ export function AccountsScreen() {
                     minHeight: theme.touch.minTarget,
                     paddingHorizontal: theme.spacing.md,
                     borderRadius: theme.radius.compact,
+                    borderWidth: theme.touch.hairline,
+                    borderColor: theme.colors.border.hairline,
                     backgroundColor: theme.colors.bg.subtle,
                     color: theme.colors.ink.primary,
                   },
@@ -476,6 +462,8 @@ export function AccountsScreen() {
                     minHeight: theme.touch.minTarget,
                     paddingHorizontal: theme.spacing.md,
                     borderRadius: theme.radius.compact,
+                    borderWidth: theme.touch.hairline,
+                    borderColor: theme.colors.border.hairline,
                     backgroundColor: theme.colors.bg.subtle,
                     color: theme.colors.ink.primary,
                   },
@@ -491,7 +479,7 @@ export function AccountsScreen() {
 
             <Pressable
               accessibilityRole="button"
-              android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+              android_ripple={{ color: theme.colors.rippleOnAccent }}
               onPress={handleSave}
               disabled={saving}
               style={[
@@ -541,12 +529,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 56,
-  },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -591,12 +573,6 @@ const styles = StyleSheet.create({
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 2,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
   primaryBtn: {
     width: '100%',
