@@ -93,6 +93,8 @@ function SegmentedControlInner<T extends string>({
               left: pad,
               borderRadius: theme.radius.compact,
               backgroundColor: theme.colors.bg.surface,
+              borderWidth: theme.touch.hairline,
+              borderColor: theme.colors.border.hairline,
             },
           ]}
         />
@@ -117,9 +119,10 @@ function SegmentedControlInner<T extends string>({
             ]}
           >
             <Text
+              numberOfLines={1}
               style={[
                 active ? theme.typography.bodyMedium : theme.typography.body,
-                { color: active ? theme.colors.accentInk : theme.colors.ink.secondary },
+                { color: active ? theme.colors.ink.primary : theme.colors.ink.muted },
               ]}
             >
               {option.label}

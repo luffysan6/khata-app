@@ -1,21 +1,23 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '../theme-hook';
 
 interface ScreenHeaderProps {
-  title: string;
+  title?: string;
+  titleSlot?: ReactNode;
   onBack?: () => void;
   backLabel?: string;
   rightSlot?: ReactNode;
 }
 
 /**
- * Shared top navigation bar adhering to no-slop-ui hairline surface rules.
+ * Shared top navigation bar adhering to minimal hairline surface rules.
  */
 export function ScreenHeader({
   title,
+  titleSlot,
   onBack,
   backLabel = 'Back',
   rightSlot,
@@ -27,10 +29,12 @@ export function ScreenHeader({
       style={[
         styles.header,
         {
-          paddingHorizontal: onBack ? theme.spacing.md : theme.spacing.lg,
+          paddingLeft: onBack ? theme.spacing.xs : theme.spacing.lg,
+          paddingRight: rightSlot ? theme.spacing.sm : theme.spacing.lg,
           backgroundColor: theme.colors.bg.surface,
           borderBottomWidth: theme.touch.hairline,
           borderBottomColor: theme.colors.border.hairline,
+          gap: theme.spacing.xs,
         },
       ]}
     >
@@ -49,18 +53,18 @@ export function ScreenHeader({
         </Pressable>
       ) : null}
 
-      <Text
-        numberOfLines={1}
-        style={[
-          theme.typography.title,
-          styles.title,
-          { color: theme.colors.ink.primary },
-        ]}
-      >
-        {title}
-      </Text>
+      <View style={styles.titleArea}>
+        {titleSlot ?? (
+          <Text
+            numberOfLines={1}
+            style={[theme.typography.title, { color: theme.colors.ink.primary }]}
+          >
+            {title ?? ''}
+          </Text>
+        )}
+      </View>
 
-      {rightSlot ?? (onBack ? <View style={{ width: theme.touch.minTarget }} /> : null)}
+      {rightSlot ? <View style={styles.rightArea}>{rightSlot}</View> : null}
     </View>
   );
 }
@@ -76,7 +80,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: {
-    flexShrink: 1,
+  titleArea: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  rightArea: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
 });

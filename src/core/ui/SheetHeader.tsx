@@ -19,14 +19,20 @@ export function SheetHeader({ title, onClose, closeLabel = 'Done' }: SheetHeader
       style={[
         styles.header,
         {
-          paddingHorizontal: theme.spacing.lg,
-          paddingVertical: theme.spacing.md,
+          paddingLeft: theme.spacing.lg,
+          paddingRight: theme.spacing.sm,
+          paddingVertical: theme.spacing.xs,
           borderBottomWidth: theme.touch.hairline,
           borderBottomColor: theme.colors.border.hairline,
         },
       ]}
     >
-      <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>{title}</Text>
+      <Text
+        numberOfLines={1}
+        style={[theme.typography.title, styles.title, { color: theme.colors.ink.primary }]}
+      >
+        {title}
+      </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={closeLabel}
@@ -35,7 +41,11 @@ export function SheetHeader({ title, onClose, closeLabel = 'Done' }: SheetHeader
         onPress={onClose}
         style={[
           styles.closeBtn,
-          { minWidth: theme.touch.minTarget, minHeight: theme.touch.minTarget },
+          {
+            minWidth: theme.touch.minTarget,
+            minHeight: theme.touch.minTarget,
+            paddingHorizontal: theme.spacing.sm,
+          },
         ]}
       >
         <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
@@ -51,6 +61,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 56,
+  },
+  title: {
+    flex: 1,
+    paddingRight: 12,
   },
   closeBtn: {
     alignItems: 'flex-end',

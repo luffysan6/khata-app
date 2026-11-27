@@ -1,9 +1,11 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { addDays, format, isSameDay, startOfMonth, subDays } from 'date-fns';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '../theme-hook';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetHeader } from './SheetHeader';
 
 interface DatePickerSheetProps {
   visible: boolean;
@@ -54,26 +56,9 @@ export function DatePickerSheet({ visible, valueMs, onSelect, onClose }: DatePic
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose} maxHeightPercent="80%">
-      <View style={[styles.body, { padding: theme.spacing.lg, gap: theme.spacing.md }]}>
-        <View style={styles.header}>
-          <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-            Date
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={onClose}
-            style={[
-              styles.headerAction,
-              { minHeight: theme.touch.minTarget, minWidth: theme.touch.minTarget },
-            ]}
-          >
-            <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-              Close
-            </Text>
-          </Pressable>
-        </View>
+      <SheetHeader title="Date" onClose={onClose} closeLabel="Close" />
 
+      <View style={[styles.body, { padding: theme.spacing.lg, gap: theme.spacing.md }]}>
         <View style={[styles.quickRow, { gap: theme.spacing.sm }]}>
           {[
             { label: 'Now', action: () => { onSelect(Date.now()); onClose(); } },
@@ -91,6 +76,8 @@ export function DatePickerSheet({ visible, valueMs, onSelect, onClose }: DatePic
                   minHeight: theme.touch.minTarget,
                   paddingHorizontal: theme.spacing.md,
                   borderRadius: theme.radius.compact,
+                  borderWidth: theme.touch.hairline,
+                  borderColor: theme.colors.border.hairline,
                   backgroundColor: theme.colors.bg.subtle,
                 },
               ]}
@@ -115,9 +102,7 @@ export function DatePickerSheet({ visible, valueMs, onSelect, onClose }: DatePic
               { minWidth: theme.touch.minTarget, minHeight: theme.touch.minTarget },
             ]}
           >
-            <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.secondary }]}>
-              Prev
-            </Text>
+            <MaterialIcons name="chevron-left" size={22} color={theme.colors.ink.secondary} />
           </Pressable>
           <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.primary }]}>
             {format(monthStart, 'MMMM yyyy')}
@@ -132,9 +117,7 @@ export function DatePickerSheet({ visible, valueMs, onSelect, onClose }: DatePic
               { minWidth: theme.touch.minTarget, minHeight: theme.touch.minTarget },
             ]}
           >
-            <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.secondary }]}>
-              Next
-            </Text>
+            <MaterialIcons name="chevron-right" size={22} color={theme.colors.ink.secondary} />
           </Pressable>
         </View>
 
@@ -143,7 +126,7 @@ export function DatePickerSheet({ visible, valueMs, onSelect, onClose }: DatePic
             <Text
               key={idx}
               style={[
-                theme.typography.meta,
+                theme.typography.metaMedium,
                 styles.weekdayCell,
                 { color: theme.colors.ink.muted },
               ]}
@@ -164,7 +147,7 @@ export function DatePickerSheet({ visible, valueMs, onSelect, onClose }: DatePic
                 <Pressable
                   key={day.getTime()}
                   accessibilityRole="button"
-                  android_ripple={{ color: theme.colors.ripple }}
+                  android_ripple={{ color: isSelected ? theme.colors.rippleOnAccent : theme.colors.ripple }}
                   onPress={() => applyDatePreservingTime(day)}
                   style={[
                     styles.dayCell,
@@ -177,13 +160,12 @@ export function DatePickerSheet({ visible, valueMs, onSelect, onClose }: DatePic
                 >
                   <Text
                     style={[
-                      theme.typography.body,
+                      isSelected ? theme.typography.bodyMedium : theme.typography.body,
                       theme.typography.amountTabular,
                       {
                         color: isSelected
                           ? theme.colors.onAccent
                           : theme.colors.ink.primary,
-                        fontWeight: isSelected ? '600' : '400',
                       },
                     ]}
                   >
@@ -202,15 +184,6 @@ export function DatePickerSheet({ visible, valueMs, onSelect, onClose }: DatePic
 const styles = StyleSheet.create({
   body: {
     width: '100%',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerAction: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
   },
   quickRow: {
     flexDirection: 'row',

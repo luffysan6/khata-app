@@ -24,13 +24,13 @@ export default function TabsLayout() {
             borderTopWidth: theme.touch.hairline,
             borderTopColor: theme.colors.border.hairline,
             elevation: 0,
-            height: 56 + insets.bottom,
-            paddingBottom: Math.max(8, insets.bottom),
-            paddingTop: 4,
+            height: 60 + insets.bottom,
+            paddingBottom: Math.max(theme.spacing.sm, insets.bottom),
+            paddingTop: theme.spacing.xs,
           },
           tabBarLabelStyle: {
             fontSize: 12,
-            fontWeight: '500',
+            fontWeight: '600',
           },
         }}
       >
