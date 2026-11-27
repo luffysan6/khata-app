@@ -1,4 +1,3 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -9,7 +8,9 @@ import {
   BottomSheetModal,
   CategoryStrip,
   PickerSheet,
+  ScreenHeader,
   SegmentedControl,
+  SheetHeader,
   useAppTheme,
 } from '@/core';
 import { getActiveAccounts, type AccountRow } from '@/modules/accounts';
@@ -131,39 +132,29 @@ export function RulesScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.bg.canvas }]}>
-      <View
-        style={[
-          styles.header,
-          {
-            paddingHorizontal: theme.spacing.md,
-            backgroundColor: theme.colors.bg.surface,
-            borderBottomWidth: theme.touch.hairline,
-            borderBottomColor: theme.colors.border.hairline,
-          },
-        ]}
-      >
-        <Pressable
-          accessibilityRole="button"
-          android_ripple={{ color: theme.colors.ripple }}
-          onPress={() => router.back()}
-          style={[styles.barBtn, { minWidth: theme.touch.minTarget, minHeight: theme.touch.minTarget }]}
-        >
-          <MaterialIcons name="arrow-back" size={22} color={theme.colors.ink.primary} />
-        </Pressable>
-        <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-          Quick-entry rules
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          android_ripple={{ color: theme.colors.ripple }}
-          onPress={openAdd}
-          style={[styles.barBtn, { minWidth: theme.touch.minTarget, minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
-        >
-          <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-            Add
-          </Text>
-        </Pressable>
-      </View>
+      <ScreenHeader
+        title="Quick-entry rules"
+        onBack={() => router.back()}
+        rightSlot={
+          <Pressable
+            accessibilityRole="button"
+            android_ripple={{ color: theme.colors.ripple }}
+            onPress={openAdd}
+            style={[
+              styles.barBtn,
+              {
+                minWidth: theme.touch.minTarget,
+                minHeight: theme.touch.minTarget,
+                paddingHorizontal: theme.spacing.sm,
+              },
+            ]}
+          >
+            <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
+              Add
+            </Text>
+          </Pressable>
+        }
+      />
 
       <View
         style={{
@@ -324,28 +315,20 @@ export function RulesScreen() {
       </View>
 
       <BottomSheetModal visible={sheetOpen} onClose={() => setSheetOpen(false)}>
+        <SheetHeader
+          title={
+            tab === 'categories'
+              ? 'Add category keyword'
+              : tab === 'intent'
+                ? 'Add intent word'
+                : 'Add @alias'
+          }
+          onClose={() => setSheetOpen(false)}
+          closeLabel="Close"
+        />
+
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
-            <View style={styles.sheetHeader}>
-              <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-                {tab === 'categories'
-                  ? 'Add category keyword'
-                  : tab === 'intent'
-                    ? 'Add intent word'
-                    : 'Add @alias'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                android_ripple={{ color: theme.colors.ripple }}
-                onPress={() => setSheetOpen(false)}
-                style={[styles.barBtn, { minHeight: theme.touch.minTarget }]}
-              >
-                <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-                  Close
-                </Text>
-              </Pressable>
-            </View>
-
             <View style={{ gap: theme.spacing.xs }}>
               <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
                 {tab === 'aliases' ? 'Alias (without @)' : 'Word or keyword'}
@@ -364,6 +347,8 @@ export function RulesScreen() {
                     minHeight: theme.touch.minTarget,
                     paddingHorizontal: theme.spacing.md,
                     borderRadius: theme.radius.compact,
+                    borderWidth: theme.touch.hairline,
+                    borderColor: theme.colors.border.hairline,
                     backgroundColor: theme.colors.bg.subtle,
                     color: theme.colors.ink.primary,
                   },
@@ -429,7 +414,7 @@ export function RulesScreen() {
 
             <Pressable
               accessibilityRole="button"
-              android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+              android_ripple={{ color: theme.colors.rippleOnAccent }}
               onPress={handleSave}
               style={[
                 styles.primaryBtn,
@@ -464,12 +449,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 56,
-  },
   barBtn: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -493,11 +472,6 @@ const styles = StyleSheet.create({
   empty: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
   pickerRow: {
     flexDirection: 'row',

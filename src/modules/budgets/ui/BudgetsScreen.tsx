@@ -17,6 +17,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BottomSheetModal,
   CategoryStrip,
+  ScreenHeader,
+  SheetHeader,
   UndoBanner,
   eventBus,
   formatMoney,
@@ -300,54 +302,47 @@ export function BudgetsScreen() {
       edges={['top']}
       style={[styles.container, { backgroundColor: theme.colors.bg.canvas }]}
     >
-      <View
-        style={[
-          styles.header,
-          {
-            paddingHorizontal: theme.spacing.md,
-            backgroundColor: theme.colors.bg.surface,
-            borderBottomWidth: theme.touch.hairline,
-            borderBottomColor: theme.colors.border.hairline,
-          },
-        ]}
-      >
-        <View style={styles.monthBar}>
+      <ScreenHeader
+        titleSlot={
+          <View style={[styles.monthBar, { gap: theme.spacing.xs, marginLeft: -theme.spacing.sm }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous month"
+              android_ripple={{ color: theme.colors.ripple }}
+              onPress={() => setMonthMs((prev) => subMonths(prev, 1).getTime())}
+              style={styles.iconBtn}
+            >
+              <MaterialIcons name="chevron-left" size={24} color={theme.colors.ink.secondary} />
+            </Pressable>
+
+            <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
+              {formatMonthLabel(monthMs)}
+            </Text>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next month"
+              android_ripple={{ color: theme.colors.ripple }}
+              onPress={() => setMonthMs((prev) => addMonths(prev, 1).getTime())}
+              style={styles.iconBtn}
+            >
+              <MaterialIcons name="chevron-right" size={24} color={theme.colors.ink.secondary} />
+            </Pressable>
+          </View>
+        }
+        rightSlot={
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Previous month"
             android_ripple={{ color: theme.colors.ripple }}
-            onPress={() => setMonthMs((prev) => subMonths(prev, 1).getTime())}
-            style={styles.iconBtn}
+            onPress={openCreate}
+            style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
           >
-            <MaterialIcons name="chevron-left" size={24} color={theme.colors.ink.secondary} />
+            <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
+              Set
+            </Text>
           </Pressable>
-
-          <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-            {formatMonthLabel(monthMs)}
-          </Text>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Next month"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={() => setMonthMs((prev) => addMonths(prev, 1).getTime())}
-            style={styles.iconBtn}
-          >
-            <MaterialIcons name="chevron-right" size={24} color={theme.colors.ink.secondary} />
-          </Pressable>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          android_ripple={{ color: theme.colors.ripple }}
-          onPress={openCreate}
-          style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
-        >
-          <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-            Set
-          </Text>
-        </Pressable>
-      </View>
+        }
+      />
 
       <View
         style={[
@@ -436,7 +431,7 @@ export function BudgetsScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Add entry"
-        android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+        android_ripple={{ color: theme.colors.rippleOnAccent }}
         onPress={() => router.push('/capture?from=ledger')}
         style={[
           styles.fab,
@@ -445,6 +440,8 @@ export function BudgetsScreen() {
             bottom: theme.spacing.lg,
             borderRadius: theme.radius.control,
             backgroundColor: theme.colors.accent,
+            borderWidth: theme.touch.hairline,
+            borderColor: theme.colors.border.strong,
           },
         ]}
       >
@@ -452,24 +449,14 @@ export function BudgetsScreen() {
       </Pressable>
 
       <BottomSheetModal visible={sheetOpen} onClose={() => setSheetOpen(false)} maxHeightPercent="85%">
+        <SheetHeader
+          title={editingId ? 'Edit budget' : 'Monthly budget'}
+          onClose={() => setSheetOpen(false)}
+          closeLabel="Close"
+        />
+
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
-            <View style={styles.sheetHeader}>
-              <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-                {editingId ? 'Edit budget' : 'Monthly budget'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                android_ripple={{ color: theme.colors.ripple }}
-                onPress={() => setSheetOpen(false)}
-                style={[styles.textBtn, { minHeight: theme.touch.minTarget }]}
-              >
-                <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-                  Close
-                </Text>
-              </Pressable>
-            </View>
-
             <View style={{ gap: theme.spacing.xs }}>
               <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
                 Category
@@ -498,6 +485,8 @@ export function BudgetsScreen() {
                     minHeight: theme.touch.minTarget,
                     paddingHorizontal: theme.spacing.md,
                     borderRadius: theme.radius.compact,
+                    borderWidth: theme.touch.hairline,
+                    borderColor: theme.colors.border.hairline,
                     backgroundColor: theme.colors.bg.subtle,
                     color: theme.colors.ink.primary,
                   },
@@ -525,7 +514,7 @@ export function BudgetsScreen() {
 
             <Pressable
               accessibilityRole="button"
-              android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+              android_ripple={{ color: theme.colors.rippleOnAccent }}
               onPress={handleSave}
               disabled={saving}
               style={[
@@ -567,16 +556,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 56,
-  },
   monthBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
   },
   iconBtn: {
     minWidth: 48,
@@ -638,12 +620,6 @@ const styles = StyleSheet.create({
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 2,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
   switchRow: {
     flexDirection: 'row',

@@ -113,7 +113,7 @@ export function CurrencyPickerSheet({
                 </Text>
 
                 {selected ? (
-                  <MaterialIcons name="check" size={20} color={theme.colors.accent} />
+                  <MaterialIcons name="check" size={20} color={theme.colors.accentInk} />
                 ) : (
                   <View style={styles.checkSpacer} />
                 )}

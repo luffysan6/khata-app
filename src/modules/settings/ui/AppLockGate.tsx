@@ -61,7 +61,7 @@ export function AppLockGate({ children }: { children: ReactNode }) {
         </Text>
         <Pressable
           accessibilityRole="button"
-          android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+          android_ripple={{ color: theme.colors.rippleOnAccent }}
           onPress={runAuth}
           disabled={authenticating}
           style={[

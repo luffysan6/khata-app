@@ -261,6 +261,8 @@ export function ImporterScreen() {
                   maxHeight: 140,
                   padding: theme.spacing.md,
                   borderRadius: theme.radius.compact,
+                  borderWidth: theme.touch.hairline,
+                  borderColor: theme.colors.border.hairline,
                   backgroundColor: theme.colors.bg.subtle,
                   color: theme.colors.ink.primary,
                 },
@@ -403,7 +405,7 @@ export function ImporterScreen() {
         >
           <Pressable
             accessibilityRole="button"
-            android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+            android_ripple={{ color: theme.colors.rippleOnAccent }}
             onPress={handleCommitImport}
             disabled={busy}
             style={[

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BottomSheetModal,
   ScreenHeader,
+  SheetHeader,
   UndoBanner,
   categoryHues,
   formatMoney,
@@ -281,24 +282,14 @@ export function TagsScreen() {
       </View>
 
       <BottomSheetModal visible={sheetOpen} onClose={() => setSheetOpen(false)} maxHeightPercent="85%">
+        <SheetHeader
+          title={editing ? 'Edit tag' : 'New tag'}
+          onClose={() => setSheetOpen(false)}
+          closeLabel="Close"
+        />
+
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
-            <View style={styles.sheetHeader}>
-              <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-                {editing ? 'Edit tag' : 'New tag'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                android_ripple={{ color: theme.colors.ripple }}
-                onPress={() => setSheetOpen(false)}
-                style={[styles.actionBtn, { minHeight: theme.touch.minTarget }]}
-              >
-                <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-                  Close
-                </Text>
-              </Pressable>
-            </View>
-
             <TextInput
               value={formName}
               onChangeText={setFormName}
@@ -311,6 +302,8 @@ export function TagsScreen() {
                   minHeight: theme.touch.minTarget,
                   paddingHorizontal: theme.spacing.md,
                   borderRadius: theme.radius.compact,
+                  borderWidth: theme.touch.hairline,
+                  borderColor: theme.colors.border.hairline,
                   backgroundColor: theme.colors.bg.subtle,
                   color: theme.colors.ink.primary,
                 },
@@ -318,23 +311,33 @@ export function TagsScreen() {
             />
 
             <View style={[styles.paletteRow, { gap: theme.spacing.sm }]}>
-              {PALETTE.map((hex) => (
-                <Pressable
-                  key={hex}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Select color ${hex}`}
-                  hitSlop={8}
-                  onPress={() => setFormColor(hex)}
-                  style={[
-                    styles.swatch,
-                    {
-                      backgroundColor: hex,
-                      borderWidth: formColor === hex ? 2 : 0,
-                      borderColor: theme.colors.ink.primary,
-                    },
-                  ]}
-                />
-              ))}
+              {PALETTE.map((hex) => {
+                const selected = formColor === hex;
+                return (
+                  <Pressable
+                    key={hex}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Select color ${hex}`}
+                    android_ripple={{ color: theme.colors.ripple }}
+                    onPress={() => setFormColor(hex)}
+                    style={[
+                      styles.swatch,
+                      {
+                        borderRadius: theme.radius.compact,
+                        borderWidth: selected ? 1.5 : theme.touch.hairline,
+                        borderColor: selected
+                          ? theme.colors.border.strong
+                          : theme.colors.border.hairline,
+                        backgroundColor: selected
+                          ? theme.colors.bg.subtle
+                          : theme.colors.bg.surface,
+                      },
+                    ]}
+                  >
+                    <View style={[styles.swatchDot, { backgroundColor: hex }]} />
+                  </Pressable>
+                );
+              })}
             </View>
 
             <View style={[styles.switchRow, { minHeight: theme.touch.minTarget }]}>
@@ -362,13 +365,13 @@ export function TagsScreen() {
 
             <Pressable
               accessibilityRole="button"
-              android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+              android_ripple={{ color: theme.colors.rippleOnAccent }}
               onPress={handleSave}
               disabled={saving}
               style={[
                 styles.primaryBtn,
                 {
-                  minHeight: theme.touch.minTarget,
+                  minHeight: 52,
                   borderRadius: theme.radius.control,
                   backgroundColor: theme.colors.accent,
                   opacity: saving ? 0.7 : 1,
@@ -425,9 +428,9 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   rowMiddle: { flex: 1 },
   empty: { alignItems: 'center', justifyContent: 'center' },
-  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   paletteRow: { flexDirection: 'row', flexWrap: 'wrap' },
-  swatch: { width: 32, height: 32, borderRadius: 16 },
+  swatch: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  swatchDot: { width: 12, height: 12, borderRadius: 6 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   primaryBtn: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   actionBtn: { alignItems: 'center', justifyContent: 'center' },
