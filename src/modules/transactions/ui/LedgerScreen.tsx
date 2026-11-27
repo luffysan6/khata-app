@@ -16,6 +16,8 @@ import {
   BottomSheetModal,
   ImageViewerModal,
   PickerSheet,
+  ScreenHeader,
+  SheetHeader,
   UndoBanner,
   eventBus,
   formatMoney,
@@ -54,14 +56,15 @@ const LedgerDayHeader = memo(function LedgerDayHeader({ title }: { title: string
         styles.dayHeader,
         {
           paddingHorizontal: theme.spacing.lg,
-          paddingVertical: theme.spacing.sm,
+          paddingTop: theme.spacing.md,
+          paddingBottom: theme.spacing.sm,
           backgroundColor: theme.colors.bg.canvas,
           borderBottomWidth: theme.touch.hairline,
           borderBottomColor: theme.colors.border.hairline,
         },
       ]}
     >
-      <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>{title}</Text>
+      <Text style={[theme.typography.metaMedium, { color: theme.colors.ink.muted }]}>{title}</Text>
     </View>
   );
 });
@@ -281,65 +284,58 @@ export function LedgerScreen() {
       edges={['top']}
       style={[styles.container, { backgroundColor: theme.colors.bg.canvas }]}
     >
-      <View
-        style={[
-          styles.header,
-          {
-            paddingHorizontal: theme.spacing.md,
-            backgroundColor: theme.colors.bg.surface,
-            borderBottomWidth: theme.touch.hairline,
-            borderBottomColor: theme.colors.border.hairline,
-          },
-        ]}
-      >
-        <View style={styles.monthBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Previous month"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={() => setMonthMs((prev) => subMonths(prev, 1).getTime())}
-            style={styles.iconBtn}
-          >
-            <MaterialIcons name="chevron-left" size={24} color={theme.colors.ink.secondary} />
-          </Pressable>
+      <ScreenHeader
+        titleSlot={
+          <View style={[styles.monthBar, { gap: theme.spacing.xs, marginLeft: -theme.spacing.sm }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous month"
+              android_ripple={{ color: theme.colors.ripple }}
+              onPress={() => setMonthMs((prev) => subMonths(prev, 1).getTime())}
+              style={styles.iconBtn}
+            >
+              <MaterialIcons name="chevron-left" size={24} color={theme.colors.ink.secondary} />
+            </Pressable>
 
-          <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-            {formatMonthLabel(monthMs)}
-          </Text>
+            <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
+              {formatMonthLabel(monthMs)}
+            </Text>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Next month"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={() => setMonthMs((prev) => addMonths(prev, 1).getTime())}
-            style={styles.iconBtn}
-          >
-            <MaterialIcons name="chevron-right" size={24} color={theme.colors.ink.secondary} />
-          </Pressable>
-        </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next month"
+              android_ripple={{ color: theme.colors.ripple }}
+              onPress={() => setMonthMs((prev) => addMonths(prev, 1).getTime())}
+              style={styles.iconBtn}
+            >
+              <MaterialIcons name="chevron-right" size={24} color={theme.colors.ink.secondary} />
+            </Pressable>
+          </View>
+        }
+        rightSlot={
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Search ledger"
+              android_ripple={{ color: theme.colors.ripple }}
+              onPress={() => router.push('/search')}
+              style={styles.iconBtn}
+            >
+              <MaterialIcons name="search" size={22} color={theme.colors.ink.secondary} />
+            </Pressable>
 
-        <View style={styles.headerActions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Search ledger"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={() => router.push('/search')}
-            style={styles.iconBtn}
-          >
-            <MaterialIcons name="search" size={22} color={theme.colors.ink.secondary} />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Capture options"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={() => setOptionsOpen(true)}
-            style={styles.iconBtn}
-          >
-            <MaterialIcons name="tune" size={22} color={theme.colors.ink.secondary} />
-          </Pressable>
-        </View>
-      </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Capture options"
+              android_ripple={{ color: theme.colors.ripple }}
+              onPress={() => setOptionsOpen(true)}
+              style={styles.iconBtn}
+            >
+              <MaterialIcons name="tune" size={22} color={theme.colors.ink.secondary} />
+            </Pressable>
+          </View>
+        }
+      />
 
       <Pressable
         accessibilityRole="button"
@@ -388,7 +384,10 @@ export function LedgerScreen() {
         </View>
 
         <View style={[styles.summaryCell, { alignItems: 'flex-end' }]}>
-          <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>Net</Text>
+          <View style={[styles.netHeader, { gap: theme.spacing.xs }]}>
+            <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>Net</Text>
+            <MaterialIcons name="chevron-right" size={14} color={theme.colors.ink.muted} />
+          </View>
           <Text
             style={[
               theme.typography.bodyMedium,
@@ -425,18 +424,20 @@ export function LedgerScreen() {
               minHeight: 40,
               paddingHorizontal: theme.spacing.md,
               borderRadius: theme.radius.compact,
-              borderWidth: theme.touch.hairline,
+              borderWidth: filter.accountId ? 1.5 : theme.touch.hairline,
               borderColor: filter.accountId
-                ? theme.colors.accent
+                ? theme.colors.border.strong
                 : theme.colors.border.hairline,
-              backgroundColor: theme.colors.bg.surface,
+              backgroundColor: filter.accountId
+                ? theme.colors.bg.surface
+                : theme.colors.bg.subtle,
             },
           ]}
         >
           <Text
             style={[
-              theme.typography.meta,
-              { color: filter.accountId ? theme.colors.accentInk : theme.colors.ink.secondary },
+              filter.accountId ? theme.typography.metaMedium : theme.typography.meta,
+              { color: filter.accountId ? theme.colors.ink.primary : theme.colors.ink.secondary },
             ]}
           >
             {selectedAccountName ?? 'All accounts'}
@@ -454,18 +455,20 @@ export function LedgerScreen() {
               minHeight: 40,
               paddingHorizontal: theme.spacing.md,
               borderRadius: theme.radius.compact,
-              borderWidth: theme.touch.hairline,
+              borderWidth: filter.categoryId ? 1.5 : theme.touch.hairline,
               borderColor: filter.categoryId
-                ? theme.colors.accent
+                ? theme.colors.border.strong
                 : theme.colors.border.hairline,
-              backgroundColor: theme.colors.bg.surface,
+              backgroundColor: filter.categoryId
+                ? theme.colors.bg.surface
+                : theme.colors.bg.subtle,
             },
           ]}
         >
           <Text
             style={[
-              theme.typography.meta,
-              { color: filter.categoryId ? theme.colors.accentInk : theme.colors.ink.secondary },
+              filter.categoryId ? theme.typography.metaMedium : theme.typography.meta,
+              { color: filter.categoryId ? theme.colors.ink.primary : theme.colors.ink.secondary },
             ]}
           >
             {selectedCategoryName ?? 'All categories'}
@@ -483,18 +486,20 @@ export function LedgerScreen() {
               minHeight: 40,
               paddingHorizontal: theme.spacing.md,
               borderRadius: theme.radius.compact,
-              borderWidth: theme.touch.hairline,
+              borderWidth: filter.tagId ? 1.5 : theme.touch.hairline,
               borderColor: filter.tagId
-                ? theme.colors.accent
+                ? theme.colors.border.strong
                 : theme.colors.border.hairline,
-              backgroundColor: theme.colors.bg.surface,
+              backgroundColor: filter.tagId
+                ? theme.colors.bg.surface
+                : theme.colors.bg.subtle,
             },
           ]}
         >
           <Text
             style={[
-              theme.typography.meta,
-              { color: filter.tagId ? theme.colors.accentInk : theme.colors.ink.secondary },
+              filter.tagId ? theme.typography.metaMedium : theme.typography.meta,
+              { color: filter.tagId ? theme.colors.ink.primary : theme.colors.ink.secondary },
             ]}
           >
             {selectedTagName ? `#${selectedTagName}` : 'All tags'}
@@ -509,7 +514,9 @@ export function LedgerScreen() {
             onPress={() => setFilter({})}
             style={[styles.clearChip, { minHeight: 40, paddingHorizontal: theme.spacing.sm }]}
           >
-            <Text style={[theme.typography.meta, { color: theme.colors.accentInk }]}>Clear</Text>
+            <Text style={[theme.typography.metaMedium, { color: theme.colors.accentInk }]}>
+              Clear
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -666,7 +673,7 @@ export function LedgerScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Add entry"
-        android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+        android_ripple={{ color: theme.colors.rippleOnAccent }}
         onPress={() => router.push('/capture?from=ledger')}
         style={[
           styles.fab,
@@ -675,6 +682,8 @@ export function LedgerScreen() {
             bottom: theme.spacing.lg,
             borderRadius: theme.radius.control,
             backgroundColor: theme.colors.accent,
+            borderWidth: theme.touch.hairline,
+            borderColor: theme.colors.border.strong,
           },
         ]}
       >
@@ -712,36 +721,9 @@ export function LedgerScreen() {
       />
 
       <BottomSheetModal visible={optionsOpen} onClose={() => setOptionsOpen(false)}>
-        <View style={{ paddingBottom: theme.spacing.xl }}>
-          <View
-            style={[
-              styles.sheetHeader,
-              {
-                paddingHorizontal: theme.spacing.lg,
-                paddingVertical: theme.spacing.md,
-                borderBottomWidth: theme.touch.hairline,
-                borderBottomColor: theme.colors.border.hairline,
-              },
-            ]}
-          >
-            <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-              Capture options
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              android_ripple={{ color: theme.colors.ripple }}
-              onPress={() => setOptionsOpen(false)}
-              style={[
-                styles.closeAction,
-                { minHeight: theme.touch.minTarget, minWidth: theme.touch.minTarget },
-              ]}
-            >
-              <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-                Close
-              </Text>
-            </Pressable>
-          </View>
+        <SheetHeader title="Capture options" onClose={() => setOptionsOpen(false)} closeLabel="Close" />
 
+        <View style={{ paddingBottom: theme.spacing.xl }}>
           <View
             style={[
               styles.optionRow,
@@ -749,6 +731,7 @@ export function LedgerScreen() {
                 minHeight: theme.touch.minTarget,
                 paddingHorizontal: theme.spacing.lg,
                 paddingVertical: theme.spacing.md,
+                gap: theme.spacing.lg,
               },
             ]}
           >
@@ -788,6 +771,7 @@ export function LedgerScreen() {
                 minHeight: theme.touch.minTarget,
                 paddingHorizontal: theme.spacing.lg,
                 paddingVertical: theme.spacing.md,
+                gap: theme.spacing.lg,
                 borderTopWidth: theme.touch.hairline,
                 borderTopColor: theme.colors.border.hairline,
               },
@@ -822,16 +806,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 56,
-  },
   monthBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
   },
   headerActions: {
     flexDirection: 'row',
@@ -849,6 +826,10 @@ const styles = StyleSheet.create({
   },
   summaryCell: {
     flex: 1,
+  },
+  netHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   filterRow: {
     flexDirection: 'row',
@@ -879,26 +860,10 @@ const styles = StyleSheet.create({
   dayHeader: {
     justifyContent: 'center',
   },
-  txRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   dot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-  },
-  txMiddle: {
-    flex: 1,
-  },
-  thumbWrap: {
-    width: 40,
-    height: 40,
-    overflow: 'hidden',
-  },
-  thumbImg: {
-    width: '100%',
-    height: '100%',
   },
   emptyState: {
     alignItems: 'center',
@@ -914,33 +879,11 @@ const styles = StyleSheet.create({
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 2,
-  },
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-  },
-  scrim: {
-    flex: 1,
-  },
-  optionsSheet: {
-    width: '100%',
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  closeAction: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
   },
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 16,
   },
   optionText: {
     flex: 1,

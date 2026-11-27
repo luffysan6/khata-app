@@ -23,6 +23,7 @@ import {
   ImageViewerModal,
   NumericKeypad,
   PickerSheet,
+  ScreenHeader,
   SegmentedControl,
   SplitEditorSheet,
   TagSelectSheet,
@@ -439,47 +440,25 @@ export function TransactionDetailScreen() {
         ref={rootRef}
         style={[styles.container, { paddingBottom: keyboardOverlap }]}
       >
-        <View
-          style={[
-            styles.topBar,
-            {
-              paddingHorizontal: theme.spacing.md,
-              backgroundColor: theme.colors.bg.surface,
-              borderBottomWidth: theme.touch.hairline,
-              borderBottomColor: theme.colors.border.hairline,
-            },
-          ]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={() => router.back()}
-            style={[
-              styles.barButton,
-              { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm },
-            ]}
-          >
-            <MaterialIcons name="arrow-back" size={22} color={theme.colors.ink.primary} />
-          </Pressable>
-
-          <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-            Edit entry
-          </Text>
-
-          <Pressable
-            accessibilityRole="button"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={handleDuplicate}
-            style={[
-              styles.barButton,
-              { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm },
-            ]}
-          >
-            <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-              Duplicate
-            </Text>
-          </Pressable>
-        </View>
+        <ScreenHeader
+          title="Edit entry"
+          onBack={() => router.back()}
+          rightSlot={
+            <Pressable
+              accessibilityRole="button"
+              android_ripple={{ color: theme.colors.ripple }}
+              onPress={handleDuplicate}
+              style={[
+                styles.headerAction,
+                { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm },
+              ]}
+            >
+              <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
+                Duplicate
+              </Text>
+            </Pressable>
+          }
+        />
 
         <ScrollView
           ref={scrollRef}
@@ -785,7 +764,9 @@ export function TransactionDetailScreen() {
                     minHeight: theme.touch.minTarget,
                     paddingHorizontal: theme.spacing.md,
                     borderRadius: theme.radius.compact,
-                    backgroundColor: theme.colors.bg.subtle,
+                    borderWidth: theme.touch.hairline,
+                    borderColor: theme.colors.border.hairline,
+                    backgroundColor: theme.colors.bg.surface,
                     color: theme.colors.ink.primary,
                   },
                 ]}
@@ -800,7 +781,7 @@ export function TransactionDetailScreen() {
 
             <Pressable
               accessibilityRole="button"
-              android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+              android_ripple={{ color: theme.colors.rippleOnAccent }}
               onPress={handleSave}
               disabled={saving}
               style={[
@@ -952,14 +933,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 56,
-  },
-  barButton: {
-    minWidth: 48,
+  headerAction: {
     alignItems: 'center',
     justifyContent: 'center',
   },
