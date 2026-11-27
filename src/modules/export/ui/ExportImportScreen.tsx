@@ -1,4 +1,3 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -7,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   BottomSheetModal,
+  ScreenHeader,
   formatDayHeader,
   formatMoney,
   formatTime,
@@ -154,37 +154,16 @@ export function ExportImportScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.bg.canvas }]}>
-      <View
-        style={[
-          styles.header,
-          {
-            paddingHorizontal: theme.spacing.md,
-            backgroundColor: theme.colors.bg.surface,
-            borderBottomWidth: theme.touch.hairline,
-            borderBottomColor: theme.colors.border.hairline,
-          },
-        ]}
-      >
-        <Pressable
-          accessibilityRole="button"
-          android_ripple={{ color: theme.colors.ripple }}
-          onPress={() => router.back()}
-          style={[styles.barBtn, { minWidth: theme.touch.minTarget, minHeight: theme.touch.minTarget }]}
-        >
-          <MaterialIcons name="arrow-back" size={22} color={theme.colors.ink.primary} />
-        </Pressable>
-        <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-          Export & backup
-        </Text>
-        <View style={{ width: theme.touch.minTarget }} />
-      </View>
+      <ScreenHeader title="Export & backup" onBack={() => router.back()} />
 
       <ScrollView contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.lg }}>
         <View
           style={{
             padding: theme.spacing.md,
-            backgroundColor: theme.colors.bg.subtle,
+            backgroundColor: theme.colors.bg.surface,
             borderRadius: theme.radius.compact,
+            borderWidth: theme.touch.hairline,
+            borderColor: theme.colors.border.hairline,
             gap: theme.spacing.xs,
           }}
         >
@@ -200,7 +179,7 @@ export function ExportImportScreen() {
 
         <Pressable
           accessibilityRole="button"
-          android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+          android_ripple={{ color: theme.colors.rippleOnAccent }}
           onPress={handleExportJson}
           disabled={busy}
           style={[
@@ -419,16 +398,6 @@ export function ExportImportScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 56,
-  },
-  barBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   primaryBtn: {
     width: '100%',

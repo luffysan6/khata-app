@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  ScreenHeader,
   SegmentedControl,
   eventBus,
   moduleRegistry,
@@ -148,29 +149,29 @@ export function MoreScreen() {
       edges={['top']}
       style={[styles.container, { backgroundColor: theme.colors.bg.canvas }]}
     >
-      <View
-        style={[
-          styles.header,
-          {
-            paddingHorizontal: theme.spacing.lg,
-            backgroundColor: theme.colors.bg.surface,
-            borderBottomWidth: theme.touch.hairline,
-            borderBottomColor: theme.colors.border.hairline,
-          },
-        ]}
-      >
-        <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>More</Text>
-      </View>
+      <ScreenHeader title="More" />
 
       <ScrollView contentContainerStyle={{ paddingBottom: 96 }}>
         <View
           style={{
-            backgroundColor: theme.colors.bg.surface,
-            borderBottomWidth: theme.touch.hairline,
-            borderBottomColor: theme.colors.border.hairline,
+            paddingHorizontal: theme.spacing.lg,
+            paddingTop: theme.spacing.lg,
+            paddingBottom: theme.spacing.sm,
           }}
         >
-          {sections.map((section) => (
+          <Text style={[theme.typography.sectionTitle, { color: theme.colors.ink.muted }]}>
+            Tools & data
+          </Text>
+        </View>
+        <View
+          style={{
+            backgroundColor: theme.colors.bg.surface,
+            borderTopWidth: theme.touch.hairline,
+            borderBottomWidth: theme.touch.hairline,
+            borderColor: theme.colors.border.hairline,
+          }}
+        >
+          {sections.map((section, idx) => (
             <Pressable
               key={section.id}
               accessibilityRole="button"
@@ -182,7 +183,7 @@ export function MoreScreen() {
                   minHeight: 60,
                   paddingHorizontal: theme.spacing.lg,
                   paddingVertical: theme.spacing.md,
-                  borderBottomWidth: theme.touch.hairline,
+                  borderBottomWidth: idx === sections.length - 1 ? 0 : theme.touch.hairline,
                   borderBottomColor: theme.colors.border.hairline,
                 },
               ]}
@@ -205,7 +206,27 @@ export function MoreScreen() {
               <MaterialIcons name="chevron-right" size={22} color={theme.colors.ink.muted} />
             </Pressable>
           ))}
+        </View>
 
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingTop: theme.spacing.xl,
+            paddingBottom: theme.spacing.sm,
+          }}
+        >
+          <Text style={[theme.typography.sectionTitle, { color: theme.colors.ink.muted }]}>
+            Capture & notifications
+          </Text>
+        </View>
+        <View
+          style={{
+            backgroundColor: theme.colors.bg.surface,
+            borderTopWidth: theme.touch.hairline,
+            borderBottomWidth: theme.touch.hairline,
+            borderColor: theme.colors.border.hairline,
+          }}
+        >
           <View
             style={[
               styles.row,
@@ -357,8 +378,6 @@ export function MoreScreen() {
                 minHeight: theme.touch.minTarget,
                 paddingHorizontal: theme.spacing.lg,
                 paddingVertical: theme.spacing.md,
-                borderBottomWidth: theme.touch.hairline,
-                borderBottomColor: theme.colors.border.hairline,
               },
             ]}
           >
@@ -379,7 +398,27 @@ export function MoreScreen() {
               Post
             </Text>
           </Pressable>
+        </View>
 
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingTop: theme.spacing.xl,
+            paddingBottom: theme.spacing.sm,
+          }}
+        >
+          <Text style={[theme.typography.sectionTitle, { color: theme.colors.ink.muted }]}>
+            Preferences
+          </Text>
+        </View>
+        <View
+          style={{
+            backgroundColor: theme.colors.bg.surface,
+            borderTopWidth: theme.touch.hairline,
+            borderBottomWidth: theme.touch.hairline,
+            borderColor: theme.colors.border.hairline,
+          }}
+        >
           <Pressable
             accessibilityRole="button"
             android_ripple={{ color: theme.colors.ripple }}
@@ -431,8 +470,15 @@ export function MoreScreen() {
           </Pressable>
         </View>
 
-        <View style={{ padding: theme.spacing.lg, gap: theme.spacing.sm }}>
-          <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingTop: theme.spacing.xl,
+            paddingBottom: theme.spacing.md,
+            gap: theme.spacing.sm,
+          }}
+        >
+          <Text style={[theme.typography.sectionTitle, { color: theme.colors.ink.muted }]}>
             Appearance
           </Text>
           <SegmentedControl
@@ -445,7 +491,7 @@ export function MoreScreen() {
         <View
           style={{
             paddingHorizontal: theme.spacing.lg,
-            paddingTop: theme.spacing.sm,
+            paddingTop: theme.spacing.md,
             gap: theme.spacing.xs,
           }}
         >
@@ -476,10 +522,6 @@ export function MoreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    justifyContent: 'center',
-    minHeight: 56,
   },
   row: {
     flexDirection: 'row',
