@@ -97,7 +97,7 @@ export function NotificationPermissionBanner() {
           onPress={handleEnable}
           style={[styles.btn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
         >
-          <Text style={[theme.typography.meta, { color: theme.colors.accentInk, fontWeight: '600' }]}>
+          <Text style={[theme.typography.metaMedium, { color: theme.colors.accentInk }]}>
             Enable
           </Text>
         </Pressable>

@@ -296,7 +296,7 @@ export function CaptureScreen() {
 
   const formattedAmount = formatLiveAmountDisplay(amountRaw, currency.symbol, currency.grouping);
   const amountFontSize =
-    formattedAmount.length > 13 ? 30 : formattedAmount.length > 10 ? 36 : 40;
+    formattedAmount.length > 13 ? 32 : formattedAmount.length > 10 ? 36 : theme.typography.display.fontSize;
 
   const accountOptions = useMemo(
     () =>
@@ -380,7 +380,7 @@ export function CaptureScreen() {
         <View
           style={[
             styles.amountSection,
-            { paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm },
+            { paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md },
           ]}
         >
           <Text
@@ -389,7 +389,7 @@ export function CaptureScreen() {
               theme.typography.display,
               {
                 fontSize: amountFontSize,
-                lineHeight: amountFontSize + 8,
+                lineHeight: amountFontSize + 6,
                 color: amountColor,
                 textAlign: 'right',
                 width: '100%',
@@ -422,7 +422,10 @@ export function CaptureScreen() {
             styles.bottomZone,
             {
               paddingHorizontal: theme.spacing.lg,
+              paddingTop: theme.spacing.md,
               paddingBottom: theme.spacing.lg,
+              borderTopWidth: theme.touch.hairline,
+              borderTopColor: theme.colors.border.hairline,
               gap: theme.spacing.sm,
             },
           ]}
@@ -458,14 +461,20 @@ export function CaptureScreen() {
                 Keyboard.dismiss();
                 setAccountSheetTarget('from');
               }}
-              style={[styles.accountButton, { minHeight: theme.touch.minTarget }]}
+              style={[
+                styles.accountButton,
+                { minHeight: theme.touch.minTarget, paddingRight: theme.spacing.sm },
+              ]}
             >
               <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
                 {type === 'transfer' ? 'From' : 'Account'}
               </Text>
-              <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.primary }]}>
-                {selectedAccount?.name ?? 'Select'}
-              </Text>
+              <View style={[styles.accountValueRow, { gap: theme.spacing.xs }]}>
+                <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.primary }]}>
+                  {selectedAccount?.name ?? 'Select'}
+                </Text>
+                <MaterialIcons name="chevron-right" size={18} color={theme.colors.ink.muted} />
+              </View>
             </Pressable>
 
             {type === 'transfer' ? (
@@ -483,13 +492,17 @@ export function CaptureScreen() {
                     borderLeftWidth: theme.touch.hairline,
                     borderLeftColor: theme.colors.border.hairline,
                     paddingLeft: theme.spacing.md,
+                    paddingRight: theme.spacing.xs,
                   },
                 ]}
               >
                 <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>To</Text>
-                <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.primary }]}>
-                  {selectedToAccount?.name ?? 'Select'}
-                </Text>
+                <View style={[styles.accountValueRow, { gap: theme.spacing.xs }]}>
+                  <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.primary }]}>
+                    {selectedToAccount?.name ?? 'Select'}
+                  </Text>
+                  <MaterialIcons name="chevron-right" size={18} color={theme.colors.ink.muted} />
+                </View>
               </Pressable>
             ) : null}
           </View>
@@ -515,7 +528,9 @@ export function CaptureScreen() {
                   minHeight: theme.touch.minTarget,
                   paddingHorizontal: theme.spacing.md,
                   borderRadius: theme.radius.compact,
-                  backgroundColor: theme.colors.bg.subtle,
+                  borderWidth: theme.touch.hairline,
+                  borderColor: theme.colors.border.hairline,
+                  backgroundColor: theme.colors.bg.surface,
                   color: theme.colors.ink.primary,
                 },
               ]}
@@ -535,16 +550,18 @@ export function CaptureScreen() {
                   minWidth: theme.touch.minTarget,
                   minHeight: theme.touch.minTarget,
                   borderRadius: theme.radius.compact,
-                  backgroundColor: theme.colors.bg.subtle,
-                  borderWidth: attachmentUri ? 1 : 0,
-                  borderColor: theme.colors.accent,
+                  backgroundColor: theme.colors.bg.surface,
+                  borderWidth: attachmentUri ? 1.5 : theme.touch.hairline,
+                  borderColor: attachmentUri
+                    ? theme.colors.border.strong
+                    : theme.colors.border.hairline,
                 },
               ]}
             >
               {attachmentUri ? (
                 <Image
                   source={{ uri: resolveAttachmentUri(attachmentUri) ?? attachmentUri }}
-                  style={styles.photoThumb}
+                  style={[styles.photoThumb, { borderRadius: theme.radius.compact }]}
                   contentFit="cover"
                   cachePolicy="memory-disk"
                 />
@@ -568,7 +585,7 @@ export function CaptureScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Save transaction"
-            android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+            android_ripple={{ color: theme.colors.rippleOnAccent }}
             onPress={handleSave}
             disabled={saving}
             style={[
@@ -666,7 +683,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingRight: 8,
+  },
+  accountValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   noteRow: {
     flexDirection: 'row',
@@ -685,7 +705,6 @@ const styles = StyleSheet.create({
   photoThumb: {
     width: 40,
     height: 40,
-    borderRadius: 4,
   },
   saveButton: {
     width: '100%',
