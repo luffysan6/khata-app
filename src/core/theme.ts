@@ -10,6 +10,7 @@ export interface ColorTokens {
   };
   border: {
     hairline: string;
+    strong: string;
   };
   ink: {
     primary: string;
@@ -26,58 +27,70 @@ export interface ColorTokens {
     warning: string;
   };
   ripple: string;
+  rippleOnAccent: string;
 }
 
+/**
+ * Minimal editorial light palette: warm alabaster stone canvas, pure paper rows,
+ * obsidian primary ink/actions, and WCAG AA semantic money colors.
+ */
 export const lightColors: ColorTokens = {
   bg: {
-    canvas: '#F8F9FA',
+    canvas: '#F4F4F1',
     surface: '#FFFFFF',
-    subtle: '#ECEFF2',
+    subtle: '#EAEAE4',
   },
   border: {
-    hairline: '#DCE1E7',
+    hairline: '#D6D6CE',
+    strong: '#0C0C09',
   },
   ink: {
-    primary: '#111418',
-    secondary: '#495057',
-    muted: '#646D78',
+    primary: '#0C0C09',
+    secondary: '#45453E',
+    muted: '#5F5F57',
   },
-  accent: '#0B57D0',
-  onAccent: '#FFFFFF',
-  accentInk: '#0B57D0',
+  accent: '#0C0C09',
+  onAccent: '#F4F4F1',
+  accentInk: '#0C0C09',
   money: {
-    income: '#137333',
-    expense: '#111418',
-    danger: '#B3261E',
-    warning: '#9A5B00',
+    income: '#126F31',
+    expense: '#0C0C09',
+    danger: '#B91C1C',
+    warning: '#92400E',
   },
-  ripple: 'rgba(17, 20, 24, 0.08)',
+  ripple: 'rgba(12, 12, 9, 0.08)',
+  rippleOnAccent: 'rgba(244, 244, 241, 0.18)',
 };
 
+/**
+ * Minimal dark palette designed independently for calm OLED readability and WCAG AA contrast.
+ */
 export const darkColors: ColorTokens = {
   bg: {
-    canvas: '#0E1012',
-    surface: '#16191D',
-    subtle: '#21252B',
+    canvas: '#0C0C09',
+    surface: '#161612',
+    subtle: '#22221D',
   },
   border: {
-    hairline: '#2A2F37',
+    hairline: '#2E2E27',
+    strong: '#F4F4F1',
   },
   ink: {
-    primary: '#F1F3F5',
-    secondary: '#B4BCC4',
-    muted: '#868E96',
+    primary: '#F4F4F1',
+    secondary: '#B8B8AE',
+    muted: '#8A8A80',
   },
-  accent: '#2563EB',
-  onAccent: '#FFFFFF',
-  accentInk: '#6EA8FE',
+  accent: '#F4F4F1',
+  onAccent: '#0C0C09',
+  accentInk: '#F4F4F1',
   money: {
     income: '#4ADE80',
-    expense: '#F1F3F5',
-    danger: '#F28B82',
+    expense: '#F4F4F1',
+    danger: '#F87171',
     warning: '#FBBF24',
   },
-  ripple: 'rgba(241, 243, 245, 0.10)',
+  ripple: 'rgba(244, 244, 241, 0.10)',
+  rippleOnAccent: 'rgba(12, 12, 9, 0.16)',
 };
 
 /**
@@ -119,14 +132,21 @@ export const touch = {
 
 export const typography = {
   display: {
-    fontSize: 40,
+    fontSize: 42,
     lineHeight: 48,
     fontWeight: '700',
+    letterSpacing: -1,
     fontVariant: ['tabular-nums'],
   } satisfies TextStyle,
   title: {
     fontSize: 20,
     lineHeight: 28,
+    fontWeight: '600',
+    letterSpacing: -0.3,
+  } satisfies TextStyle,
+  sectionTitle: {
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: '600',
   } satisfies TextStyle,
   body: {
@@ -137,12 +157,23 @@ export const typography = {
   bodyMedium: {
     fontSize: 15,
     lineHeight: 22,
+    fontWeight: '600',
+  } satisfies TextStyle,
+  keypadDigit: {
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   } satisfies TextStyle,
   meta: {
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '400',
+  } satisfies TextStyle,
+  metaMedium: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
   } satisfies TextStyle,
   amountTabular: {
     fontVariant: ['tabular-nums'],
