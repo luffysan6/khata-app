@@ -97,7 +97,7 @@ const TriageRow = memo(function TriageRow({
           onPress={() => onAssign(item, item.categoryId)}
           style={[styles.actionBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
         >
-          <Text style={[theme.typography.meta, { color: theme.colors.ink.secondary }]}>
+          <Text style={[theme.typography.metaMedium, { color: theme.colors.ink.secondary }]}>
             Mark reviewed
           </Text>
         </Pressable>

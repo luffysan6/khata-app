@@ -11,6 +11,7 @@ import {
   PickerSheet,
   ScreenHeader,
   SegmentedControl,
+  SheetHeader,
   formatDayHeader,
   formatMoney,
   parseMoneyInputToMinor,
@@ -325,6 +326,8 @@ export function SearchScreen() {
               minHeight: theme.touch.minTarget,
               paddingLeft: theme.spacing.md,
               borderRadius: theme.radius.compact,
+              borderWidth: theme.touch.hairline,
+              borderColor: theme.colors.border.hairline,
               backgroundColor: theme.colors.bg.subtle,
             },
           ]}
@@ -380,16 +383,18 @@ export function SearchScreen() {
               minHeight: 40,
               paddingHorizontal: theme.spacing.md,
               borderRadius: theme.radius.compact,
-              borderWidth: theme.touch.hairline,
-              borderColor: datePreset !== 'all' ? theme.colors.accent : theme.colors.border.hairline,
-              backgroundColor: theme.colors.bg.surface,
+              borderWidth: datePreset !== 'all' ? 1.5 : theme.touch.hairline,
+              borderColor:
+                datePreset !== 'all' ? theme.colors.border.strong : theme.colors.border.hairline,
+              backgroundColor:
+                datePreset !== 'all' ? theme.colors.bg.surface : theme.colors.bg.subtle,
             },
           ]}
         >
           <Text
             style={[
-              theme.typography.meta,
-              { color: datePreset !== 'all' ? theme.colors.accentInk : theme.colors.ink.secondary },
+              datePreset !== 'all' ? theme.typography.metaMedium : theme.typography.meta,
+              { color: datePreset !== 'all' ? theme.colors.ink.primary : theme.colors.ink.secondary },
             ]}
           >
             {DATE_PRESET_LABELS[datePreset]}
@@ -407,16 +412,16 @@ export function SearchScreen() {
               minHeight: 40,
               paddingHorizontal: theme.spacing.md,
               borderRadius: theme.radius.compact,
-              borderWidth: theme.touch.hairline,
-              borderColor: tagId ? theme.colors.accent : theme.colors.border.hairline,
-              backgroundColor: theme.colors.bg.surface,
+              borderWidth: tagId ? 1.5 : theme.touch.hairline,
+              borderColor: tagId ? theme.colors.border.strong : theme.colors.border.hairline,
+              backgroundColor: tagId ? theme.colors.bg.surface : theme.colors.bg.subtle,
             },
           ]}
         >
           <Text
             style={[
-              theme.typography.meta,
-              { color: tagId ? theme.colors.accentInk : theme.colors.ink.secondary },
+              tagId ? theme.typography.metaMedium : theme.typography.meta,
+              { color: tagId ? theme.colors.ink.primary : theme.colors.ink.secondary },
             ]}
           >
             {selectedTagName ? `#${selectedTagName}` : 'All tags'}
@@ -431,7 +436,9 @@ export function SearchScreen() {
             onPress={clearFilters}
             style={[styles.barBtn, { minHeight: 40, paddingHorizontal: theme.spacing.sm }]}
           >
-            <Text style={[theme.typography.meta, { color: theme.colors.accentInk }]}>Clear</Text>
+            <Text style={[theme.typography.metaMedium, { color: theme.colors.accentInk }]}>
+              Clear
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -502,24 +509,10 @@ export function SearchScreen() {
       </View>
 
       <BottomSheetModal visible={facetsOpen} onClose={() => setFacetsOpen(false)} maxHeightPercent="88%">
+        <SheetHeader title="Search filters" onClose={() => setFacetsOpen(false)} />
+
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
-            <View style={styles.sheetHeader}>
-              <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-                Search filters
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                android_ripple={{ color: theme.colors.ripple }}
-                onPress={() => setFacetsOpen(false)}
-                style={[styles.barBtn, { minHeight: theme.touch.minTarget }]}
-              >
-                <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-                  Done
-                </Text>
-              </Pressable>
-            </View>
-
             <SegmentedControl
               options={TYPE_OPTIONS}
               value={typeFilter ?? 'all'}
@@ -535,11 +528,14 @@ export function SearchScreen() {
                 placeholderTextColor={theme.colors.ink.muted}
                 style={[
                   theme.typography.body,
+                  theme.typography.amountTabular,
                   styles.amountInput,
                   {
                     minHeight: theme.touch.minTarget,
                     paddingHorizontal: theme.spacing.md,
                     borderRadius: theme.radius.compact,
+                    borderWidth: theme.touch.hairline,
+                    borderColor: theme.colors.border.hairline,
                     backgroundColor: theme.colors.bg.subtle,
                     color: theme.colors.ink.primary,
                   },
@@ -553,11 +549,14 @@ export function SearchScreen() {
                 placeholderTextColor={theme.colors.ink.muted}
                 style={[
                   theme.typography.body,
+                  theme.typography.amountTabular,
                   styles.amountInput,
                   {
                     minHeight: theme.touch.minTarget,
                     paddingHorizontal: theme.spacing.md,
                     borderRadius: theme.radius.compact,
+                    borderWidth: theme.touch.hairline,
+                    borderColor: theme.colors.border.hairline,
                     backgroundColor: theme.colors.bg.subtle,
                     color: theme.colors.ink.primary,
                   },
@@ -703,7 +702,6 @@ const styles = StyleSheet.create({
   chip: { justifyContent: 'center' },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   listWrap: { flex: 1 },
-  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   amountRow: { flexDirection: 'row', alignItems: 'center' },
   amountInput: { flex: 1 },
   facetRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

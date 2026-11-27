@@ -108,7 +108,7 @@ const DeletedRow = memo(function DeletedRow({
           onPress={() => onPurge(item)}
           style={[styles.actionBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
         >
-          <Text style={[theme.typography.meta, { color: theme.colors.money.danger }]}>
+          <Text style={[theme.typography.metaMedium, { color: theme.colors.money.danger }]}>
             Delete forever
           </Text>
         </Pressable>
