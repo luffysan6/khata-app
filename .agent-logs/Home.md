@@ -23,6 +23,7 @@ tags:
 ---
 
 ## Recent Sessions
+- [[sessions/2026-11-27-minimal-design-redesign|2026-11-27: Minimal Design System Redesign & Multi-Branch Git Tracking]]
 - [[sessions/2026-11-27-register-awesome-design-skills|2026-11-27: Register Awesome Design Skills in .agents/skills.json]]
 - [[sessions/2026-11-27-phase-9-implementation|2026-11-27: Phase 9 Implementation (Itemized Splits, Local Importer & Configurable Currency)]]
 - [[sessions/2026-11-27-fix-tags-parser-circular-startup|2026-11-27: Fix Tags/Parser Startup Cycle via ModuleManifest.parserRules]]
@@ -39,6 +40,7 @@ tags:
 - [[decisions/ADR-0004-phase7-rollover-attachments-and-native-restore|ADR-0004: Phase 7 Budget Rollover Policy, Portable Attachment Keys & Native Feedback Restore]] — `accepted`
 - [[decisions/ADR-0005-phase8-fts5-tags-backup-contributors|ADR-0005: Phase 8 Standalone FTS5 Index, Modular BackupTableContributor & #Tag Extraction]] — `accepted`
 - [[decisions/ADR-0006-phase9-splits-importer-currency|ADR-0006: Phase 9 Itemized Splits Attribution, Local Statement Importer & Currency Abstraction]] — `accepted`
+- [[decisions/ADR-0007-minimal-design-system|ADR-0007: Minimal Editorial Design System & Warm-Stone / Obsidian Tokens]] — `accepted`
 
 ---
 

@@ -12,11 +12,13 @@ related:
   - "[[decisions/ADR-0004-phase7-rollover-attachments-and-native-restore]]"
   - "[[decisions/ADR-0005-phase8-fts5-tags-backup-contributors]]"
   - "[[decisions/ADR-0006-phase9-splits-importer-currency]]"
+  - "[[decisions/ADR-0007-minimal-design-system]]"
   - "[[sessions/2026-11-27-roadmap-scalability-and-logging-setup]]"
   - "[[sessions/2026-11-27-phase-7-implementation]]"
   - "[[sessions/2026-11-27-phase-8-implementation]]"
   - "[[sessions/2026-11-27-fix-tags-parser-circular-startup]]"
   - "[[sessions/2026-11-27-phase-9-implementation]]"
+  - "[[sessions/2026-11-27-minimal-design-redesign]]"
 ---
 
 # Module: `core`
@@ -42,10 +44,11 @@ Shared infrastructure for the entire app: SQLite/Drizzle DB client & migrations,
 
 ## Known Scalability & Quality Notes
 - Extended modular schema ownership (`modules/splits/db.ts`), generalized currency/grouping (`CurrencyConfig`), and extracted `SheetHeader` + `SplitEditorSheet` in Phase 9.
+- Adopted minimal warm-stone/obsidian Light & Dark tokens (`ADR-0007`), `border.strong`, `rippleOnAccent`, `sectionTitle`, `keypadDigit`, `metaMedium`, unified `ScreenHeader` (`titleSlot`) and `SheetHeader`, and WCAG 2.2 AA contrast tests (`src/core/__tests__/core.test.ts`).
 - `ModuleManifest` still lacks UI banner slots, `seed` hooks, and throttled `onForegroundResume` lifecycle hooks (forcing `src/app/_layout.tsx` and `src/app/(tabs)/_layout.tsx` to hardcode module wiring).
 - `src/core/__tests__/mocks/expo-sqlite.ts` is still a 5-line stub; real SQLite integration tests remain a follow-up.
 
 ## Linked Decisions, Features & Sessions
-- Decisions: [[decisions/ADR-0001-agent-logs-obsidian-knowledge-graph]], [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]], [[decisions/ADR-0004-phase7-rollover-attachments-and-native-restore]], [[decisions/ADR-0005-phase8-fts5-tags-backup-contributors]], [[decisions/ADR-0006-phase9-splits-importer-currency]]
+- Decisions: [[decisions/ADR-0001-agent-logs-obsidian-knowledge-graph]], [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]], [[decisions/ADR-0004-phase7-rollover-attachments-and-native-restore]], [[decisions/ADR-0005-phase8-fts5-tags-backup-contributors]], [[decisions/ADR-0006-phase9-splits-importer-currency]], [[decisions/ADR-0007-minimal-design-system]]
 - Features: [[features/phase-7-reliability-and-undo]], [[features/phase-8-search-tags-and-insights]], [[features/phase-9-splits-importer-and-currency]]
-- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]], [[sessions/2026-11-27-phase-8-implementation]], [[sessions/2026-11-27-fix-tags-parser-circular-startup]], [[sessions/2026-11-27-phase-9-implementation]]
+- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]], [[sessions/2026-11-27-phase-8-implementation]], [[sessions/2026-11-27-fix-tags-parser-circular-startup]], [[sessions/2026-11-27-phase-9-implementation]], [[sessions/2026-11-27-minimal-design-redesign]]
