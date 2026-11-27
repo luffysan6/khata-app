@@ -1,0 +1,416 @@
+# ============================================================================
+# EXPENSE TRACKER — PROJECT SPEC / BUILD PROMPT
+# Feed this whole file to a coding agent (or use it yourself as the source of
+# truth). Anything marked `assumed: true` was not explicitly decided yet and
+# can be changed freely.
+# ============================================================================
+
+project:
+  name: working-title-ledger # placeholder, rename freely
+  type: personal daily-driver app # not a demo, not a portfolio project
+  owner_context: single user, one device
+  device: Moto G54 (Android, near-stock)
+  framework: Expo + React Native + TypeScript
+  distribution: sideloaded dev build via EAS (Expo Go will NOT work)
+  one_job: >
+    Record an expense or income in under 3 seconds from anywhere on the phone.
+    Everything else (ledger, budgets, reports) exists to review what was
+    captured.
+
+# ----------------------------------------------------------------------------
+# Principles — tie-breakers for every decision below
+# ----------------------------------------------------------------------------
+principles:
+  - Capture speed beats everything. Any feature that slows capture is cut or moved out of the capture path.
+  - Local-first. The phone is the source of truth. No account, no server, no analytics, no network calls.
+  - No AI features. Parsing is deterministic rules the user can read and edit.
+  - Modular. A feature is a folder that registers itself; adding one never requires editing another.
+  - Boring and reliable over clever. Prefer proven libraries and plain SQL-shaped data.
+  - Design must look built by a developer with taste, not generated (see `design`).
+
+# ----------------------------------------------------------------------------
+# Entry paths (all three end in the same capture service)
+# ----------------------------------------------------------------------------
+capture:
+  paths:
+    - id: notification_inline
+      summary: Type "250 chai" into the ongoing notification; saved without opening the app.
+      target_time_seconds: 3
+    - id: double_back_tap
+      summary: >
+        Moto double-back-tap launches the app like a normal launcher tap. The app
+        must land directly on the Capture screen with the amount focused.
+      target_time_seconds: 4
+    - id: in_app
+      summary: FAB / tab opens the same Capture screen with full detail fields.
+
+  launch_behavior:
+    cold_start_route: /capture
+    warm_start: >
+      If the app was backgrounded longer than 30 seconds, reset to /capture on
+      resume. Shorter than that, keep the user where they were.
+    after_save: >
+      Write, short haptic tick, close the app (BackHandler.exitApp) so the user
+      returns to whatever they were doing. Setting: allow "stay open for another
+      entry" as an optional toggle, default off.
+    extra: Long-press app icon shortcuts (expo-quick-actions) for "Add expense" and "Add income".
+
+  capture_screen:
+    layout_top_to_bottom:
+      - Amount, very large, custom numeric pad (not the system keyboard, to avoid keyboard lag)
+      - Type toggle — Expense / Income / Transfer
+      - Category selector, most-used first
+      - Account selector, defaults to last used
+      - Note, optional, single line
+      - Date, defaults to now, tap to change
+      - Save
+    rules:
+      - Amount is the only required field.
+      - Everything else has a smart default so Save works after typing just the amount.
+      - Thumb-reachable: the primary action and numeric pad sit in the bottom half.
+
+# ----------------------------------------------------------------------------
+# Quick-entry parser — deterministic, rule-based, pluggable
+# ----------------------------------------------------------------------------
+parser:
+  philosophy: >
+    The parser is a pipeline of small rules. Each rule reads the raw text plus
+    the context built so far and may set fields. New behavior (like intent
+    words) is a new rule, not a rewrite. No AI, no network.
+  input_examples:
+    - text: "250 chai"
+      result: { amount: 250, note: "chai", type: expense }
+    - text: "bought flowers 20"
+      result: { amount: 20, note: "bought flowers", type: expense }
+    - text: "received 5000 from raj"
+      result: { amount: 5000, note: "received from raj", type: income }
+    - text: "paid 1200 electricity"
+      result: { amount: 1200, note: "paid electricity", type: expense }
+    - text: "250 chai @upi"
+      result: { amount: 250, note: "chai", account: "UPI" }
+    - text: "+50000 salary"
+      result: { amount: 50000, note: "salary", type: income }
+
+  pipeline_order:
+    1: AmountRule # first standalone number; supports 1.5k / 2k shorthand (optional)
+    2: ExplicitSignRule # leading "+" means income
+    3: AccountTagRule # "@upi", "@cash", matches account names/aliases
+    4: IntentKeywordRule # "paid/bought/spent" => expense; "received/got/earned" => income
+    5: CategoryKeywordRule # learned from past entries: "chai" => Food
+    6: DefaultsRule # type=expense, account=last used, category=Uncategorized
+
+  type_precedence:
+    - Notification button used (Expense button vs Income button) — forces the type
+    - Explicit "+" prefix
+    - IntentKeywordRule match
+    - Default: expense
+  conflict_policy: >
+    If text contains both an expense word and an income word (e.g. "paid back
+    received"), do not guess. Save with the default type and flag the entry as
+    "needs review".
+
+  intent_keywords:
+    status: planned_but_pluggable # user liked it; may ship after v1, architecture supports it from day one
+    editable_by_user: true
+    defaults:
+      expense: [paid, pay, bought, buy, spent, spend, purchased, bill]
+      income: [received, got, earned, credited, salary, refund, reimbursed]
+    notes:
+      - Match whole words, case-insensitive.
+      - The matched word stays in the note. Nothing is stripped from the user's text.
+      - Settings screen lists the words with add/remove. User can add own-language words.
+
+  learning:
+    category_keywords: >
+      When the user sets or changes a category on an entry whose note has a
+      keyword, store keyword -> category in `keyword_rules` and bump hit_count.
+      Most specific/most frequent match wins. Shown and editable in Settings.
+    unmatched_behavior: Save as Uncategorized; surface in a "Needs review" strip in the ledger.
+
+# ----------------------------------------------------------------------------
+# Ongoing notification
+# ----------------------------------------------------------------------------
+notification:
+  library: >
+    Notifee (ongoing notifications, input actions, background event handler).
+    Verify the library's current maintenance status before committing; fallback
+    is expo-notifications with sticky + text-input actions.
+  channel: low importance, silent, no badge, not shown on lock screen unless the user opts in
+  content:
+    title: "Today ₹{today_total} · Month ₹{month_total}"
+    body: "{most_at_risk_budget_name} ₹{spent} / ₹{limit}" # omitted if no budgets
+  actions: # Android shows at most 3
+    - { id: add_expense, label: "Expense", input: true, hint: "250 chai" }
+    - { id: add_income, label: "Income", input: true, hint: "5000 salary" }
+    - { id: open_capture, label: "Details", input: false, opens: /capture }
+  behavior:
+    inline_save: >
+      Background handler parses text, writes to SQLite, then refreshes the
+      notification summary. Target well under 1 second. The app UI never opens.
+    persistence:
+      - Re-post on app launch.
+      - Re-post after every save.
+      - Re-post after device boot.
+      - Android 14 lets users swipe away many ongoing notifications; treat dismissal as recoverable (re-post on next trigger) and test on the real device.
+    permissions: Request POST_NOTIFICATIONS (Android 13+) on first run, with a one-line explanation.
+    feedback: Update the notification title with a brief "Saved ₹250 · Food" for a moment after an inline save.
+    failure_handling: If parsing finds no amount, show "Couldn't find an amount" in the notification and save nothing.
+
+# ----------------------------------------------------------------------------
+# Data model — SQLite via expo-sqlite + Drizzle
+# ----------------------------------------------------------------------------
+data:
+  storage: expo-sqlite
+  orm: drizzle (with drizzle-kit migrations)
+  conventions:
+    money: integer minor units (paise). Never floats.
+    ids: ULID strings (sortable, sync-friendly later)
+    timestamps: UTC epoch milliseconds
+    every_row: [id, created_at, updated_at, deleted_at] # soft delete keeps future sync possible
+    balances: computed from transactions, never stored
+  currency:
+    default: INR
+    assumed: true
+    formatting: en-IN grouping (1,25,000), symbol ₹, configurable later
+  tables:
+    accounts:
+      columns:
+        [name, type(cash|bank|upi|card), opening_balance_minor, archived, sort]
+    categories:
+      columns: [name, kind(expense|income), icon, color, sort, archived]
+      seed:
+        [
+          Food,
+          Transport,
+          Bills,
+          Shopping,
+          Health,
+          Rent,
+          Fun,
+          Other,
+          Salary,
+          Other income,
+        ]
+      assumed: true
+    transactions:
+      columns:
+        [
+          type(expense|income|transfer),
+          amount_minor,
+          account_id,
+          to_account_id,
+          category_id,
+          note,
+          occurred_at,
+          source(app|notification|recurring|import),
+          recurring_id,
+          needs_review,
+        ]
+    budgets:
+      columns: [category_id, amount_minor, period(monthly), rollover]
+    recurring_rules:
+      columns:
+        [
+          template(type,
+          amount,
+          account,
+          category,
+          note),
+          interval,
+          next_due,
+          mode(auto_post|remind_only),
+          active,
+        ]
+    keyword_rules:
+      columns: [kind(category|intent|account), keyword, target, hit_count]
+    settings:
+      columns: [key, value_json]
+
+# ----------------------------------------------------------------------------
+# Architecture — module system
+# ----------------------------------------------------------------------------
+architecture:
+  layout: |
+    src/
+      core/          db, migrations, money, dates, event-bus, theme tokens, module registry
+      modules/
+        transactions/  accounts/  categories/  budgets/  recurring/
+        capture/       parser/    notification/ export/   settings/
+      app/           Expo Router routes (thin; compose modules only)
+  module_shape: |
+    modules/<name>/
+      schema.ts      Drizzle tables owned by this module
+      repo.ts        queries (the only place that touches SQL)
+      service.ts     business logic, no UI imports
+      ui/            screens + components
+      manifest.ts    { id, routes, tabs?, settingsSections?, onEvent handlers, notificationSummaryContributor? }
+  rules:
+    - A module may import from `core` and from another module's public `index.ts` only, never its internals.
+    - Cross-module reactions use the event bus (e.g. `transaction.created` -> budgets recompute, notification summary refresh).
+    - Adding a module = a new folder + one line in the registry. Removing one must not break the build.
+    - Parser rules and notification summary lines are extension points other modules can contribute to.
+  stack:
+    routing: Expo Router
+    state: Zustand for UI-only state; data via Drizzle live queries
+    lists: "@shopify/flash-list"
+    animation: react-native-reanimated (used sparingly)
+    utils: [date-fns, zod]
+    avoid:
+      [Redux, heavy UI kits, runtime theming engines, anything that phones home]
+
+# ----------------------------------------------------------------------------
+# Features
+# ----------------------------------------------------------------------------
+features:
+  accounts:
+    scope: cash, bank, UPI, card; opening balance; transfers between accounts; archive instead of delete
+    notes: Credit card as a plain account for v1; liability modeling is out of scope.
+  budgets:
+    scope: monthly limit per category; progress shown inline; warning state at 80% and 100%
+    out_of_scope_v1: rollover math beyond a simple on/off flag
+  recurring:
+    scope: weekly / monthly / yearly rules; auto-post or remind-only
+    timing_caveat: >
+      Android gives no guaranteed background execution. Due items materialize
+      when the app or notification handler runs; reminders use scheduled local
+      notifications. State this limitation in the UI where relevant.
+  export_import:
+    export: CSV (spreadsheet friendly) and JSON (full backup), via the system share sheet
+    import: JSON restore with zod validation and a dry-run summary before committing
+    backup_policy: >
+      No cloud backup by choice. Add a monthly in-app reminder to export, since
+      losing the phone otherwise means losing the data.
+  app_lock:
+    assumed: true
+    scope: optional biometric/PIN lock on the main app; capture screen and notification actions stay open for speed
+
+# ----------------------------------------------------------------------------
+# Screens
+# ----------------------------------------------------------------------------
+screens:
+  navigation: bottom tabs — Ledger, Budgets, Accounts, More; FAB opens Capture
+  list:
+    capture: described under `capture.capture_screen`
+    ledger: month header (income, expense, net) then transactions grouped by day; filter by account/category; "Needs review" strip when applicable
+    transaction_detail: edit any field, delete (soft), duplicate
+    budgets: list of categories with limit, spent, remaining
+    accounts: balances per account, tap for account ledger
+    recurring: upcoming and active rules
+    more: export/import, categories, keyword rules, intent words, app lock, theme, about
+
+# ----------------------------------------------------------------------------
+# Design — follow the companion skill: no-slop-ui
+# ----------------------------------------------------------------------------
+design:
+  direction: >
+    A calm, dense-enough utility app. Reads like a well-made ledger: rows,
+    numbers, restrained color. Subtle category colors and icons are wanted, but
+    carried by small glyphs and dots, not by tinted tiles or cards.
+  hard_bans:
+    - Cards wrapping every group; cards inside cards
+    - One big radius on everything; pill-shaped buttons/chips used as the default shape
+    - Outlined buttons as the main button style
+    - Gradients (backgrounds, buttons, text, charts)
+    - Glow, heavy shadows, glassmorphism, animated borders
+    - Emoji as icons; icon-in-a-colored-square tiles on every row
+    - Arrow glyphs appended to button labels; ALL-CAPS eyebrow labels; "Welcome back" greetings
+    - Fake data in screenshots: Jane Doe, round-number stats, lorem ipsum
+  must_have:
+    - Transaction list is rows with hairline dividers, not cards
+    - Amounts right-aligned with tabular numerals; income/expense color applied to the amount text only
+    - One filled primary button style per screen; secondary actions are plain text buttons
+    - Semantic radius scale (small for inputs/chips, medium for sheets); not one global value
+    - One typeface family (system font is acceptable and often best); a real type scale from a ratio
+    - 4pt spacing grid; 48dp minimum touch targets; Pressable with android_ripple and hitSlop
+    - Follows system light/dark; both themes designed, not inverted
+    - Motion only in response to user actions; no entrance animations on lists
+  how_to_use_the_skill: >
+    Run the `no-slop-ui` skill with this file's `design` block and the screen
+    you are about to build. It outputs a design prompt with named hex tokens, a
+    type scale, spacing and radius rules, component specs, and a review
+    checklist. Build from that prompt, then audit the result with the skill's
+    checklist before moving on.
+
+# ----------------------------------------------------------------------------
+# Build phases
+# ----------------------------------------------------------------------------
+phases:
+  - id: 1
+    name: Foundation
+    deliver:
+      [
+        Dev build via EAS,
+        SQLite + Drizzle + migrations,
+        money/date utils,
+        theme tokens,
+        module registry,
+      ]
+  - id: 2
+    name: Capture + Ledger
+    deliver:
+      [
+        Capture screen,
+        ledger list,
+        edit/delete,
+        launch-to-capture,
+        exit-after-save,
+      ]
+    milestone: usable as a daily app after this phase
+  - id: 3
+    name: Notification
+    deliver:
+      [
+        Ongoing notification,
+        inline reply handler,
+        parser pipeline (Amount,
+        Sign,
+        Account,
+        Category,
+        Defaults),
+        summary line,
+        re-post logic,
+      ]
+  - id: 4
+    name: Accounts, transfers, budgets
+  - id: 5
+    name: Recurring and reminders
+  - id: 6
+    name: Export/import, intent keywords rule, polish, device tuning
+    note: IntentKeywordRule can ship earlier or later; the pipeline already has its slot.
+
+# ----------------------------------------------------------------------------
+# Acceptance criteria
+# ----------------------------------------------------------------------------
+acceptance:
+  - Typing "250 chai" in the notification saves ₹250 with note "chai" in under 1 second, without opening the app.
+  - Double back tap lands on Capture with the amount focused and the pad visible, from cold and warm states.
+  - Capture with only an amount saves successfully using defaults.
+  - After Save the app closes and the previous app is back in the foreground.
+  - Parsing never loses the user's text; the note always contains what was typed (minus the amount and @tags).
+  - Money never shows floating-point artifacts; balances equal the sum of transactions.
+  - Export then import into a fresh install reproduces identical data.
+  - The ongoing notification reappears after launch, after a save, and after reboot.
+  - Both light and dark themes pass AA contrast; all touch targets are at least 48dp.
+
+# ----------------------------------------------------------------------------
+# Risks to test early on the real Moto G54
+# ----------------------------------------------------------------------------
+risks:
+  - Ongoing notification can be swiped away on Android 14; confirm re-post timing.
+  - Background handler cold-start latency; inline save must stay fast.
+  - Double-back-tap behavior with the app in different states (cold, warm, already on another screen).
+  - Notifee / New Architecture compatibility with the chosen Expo SDK.
+  - Recurring items cannot run on a strict schedule in the background.
+
+# ----------------------------------------------------------------------------
+# Defaults chosen on the user's behalf (change any of these)
+# ----------------------------------------------------------------------------
+assumptions:
+  - { id: currency, value: "INR (₹) with Indian digit grouping", assumed: true }
+  - {
+      id: app_lock,
+      value: "optional biometric/PIN lock on the main app",
+      assumed: true,
+    }
+  - { id: seed_categories, value: "lean preset, fully editable", assumed: true }
+  - { id: transfers, value: "supported between accounts", assumed: true }

@@ -1,0 +1,1 @@
+ALTER TABLE `transactions` ADD `attachment_uri` text;

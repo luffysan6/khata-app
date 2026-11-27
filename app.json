@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Ledger",
+    "slug": "working-title-ledger",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "ledger",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.personal.ledger",
+      "adaptiveIcon": {
+        "backgroundColor": "#F8F9FA",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-dev-client",
+      "expo-quick-actions",
+      "expo-notifications",
+      "expo-local-authentication",
+      "expo-document-picker",
+      "expo-image-picker",
+      "./plugins/withBootNotificationReceiver.js",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F8F9FA",
+          "dark": {
+            "backgroundColor": "#0E1012"
+          },
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

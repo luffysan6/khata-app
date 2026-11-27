@@ -1,0 +1,3 @@
+export default function MaterialIcons() {
+  return null;
+}
