@@ -45,7 +45,7 @@ export function MoreCaptureSection({
     {
       key: 'appLock',
       label: 'App lock',
-      sublabel: 'Require biometric or device PIN when opening Ledger',
+      sublabel: 'Require biometric or device PIN when opening Khata',
       value: appLock,
       onChange: onToggleAppLock,
     },

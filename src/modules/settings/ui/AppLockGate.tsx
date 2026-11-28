@@ -22,7 +22,7 @@ export function AppLockGate({ children }: { children: ReactNode }) {
     setAuthenticating(true);
     setError(null);
     try {
-      const res = await authenticateWithDevice('Unlock Ledger');
+      const res = await authenticateWithDevice('Unlock Khata');
       if (res.success) {
         setUnlocked(true);
       } else if (res.error) {
@@ -49,7 +49,7 @@ export function AppLockGate({ children }: { children: ReactNode }) {
       <View style={[styles.center, { padding: theme.spacing.xl, gap: theme.spacing.md }]}>
         <MaterialIcons name="lock-outline" size={32} color={theme.colors.ink.secondary} />
         <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-          Ledger is locked
+          Khata is locked
         </Text>
         <Text
           style={[

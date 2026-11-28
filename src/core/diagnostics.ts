@@ -30,7 +30,7 @@ export function recordDiagnostic(scope: string, error: unknown): string {
   }
 
   if (typeof __DEV__ !== 'undefined' && __DEV__) {
-    console.warn(`[ledger:${scope}] ${message}`);
+    console.warn(`[khata:${scope}] ${message}`);
   }
 
   return message;

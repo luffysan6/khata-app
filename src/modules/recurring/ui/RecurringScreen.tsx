@@ -31,7 +31,7 @@ export function RecurringScreen() {
         }}
       >
         <Text style={[theme.typography.meta, { color: theme.colors.ink.secondary }]}>
-          Auto-post logs when Ledger opens. Remind-only items wait here until recorded or skipped.
+          Auto-post logs when Khata opens. Remind-only items wait here until recorded or skipped.
         </Text>
       </View>
 

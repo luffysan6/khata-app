@@ -84,10 +84,10 @@ export async function exportJsonBackup(): Promise<number> {
   const dateTag = format(ts, 'yyyy-MM-dd');
 
   await shareFileContent(
-    `ledger-backup-${dateTag}.json`,
+    `khata-backup-${dateTag}.json`,
     json,
     'application/json',
-    'Export Ledger JSON backup'
+    'Export Khata JSON backup'
   );
 
   await setLastExportedAt(ts);
@@ -121,10 +121,10 @@ export async function exportZipBackup(): Promise<{ exportedAt: number; attachmen
   const dateTag = format(ts, 'yyyy-MM-dd');
 
   await shareFileContent(
-    `ledger-archive-${dateTag}.zip`,
+    `khata-archive-${dateTag}.zip`,
     archiveBytes,
     'application/zip',
-    'Export full Ledger archive (.zip)'
+    'Export full Khata archive (.zip)'
   );
 
   await setLastExportedAt(ts);
@@ -138,10 +138,10 @@ export async function exportCsvTransactions(): Promise<void> {
   const dateTag = format(nowMs(), 'yyyy-MM-dd');
 
   await shareFileContent(
-    `ledger-transactions-${dateTag}.csv`,
+    `khata-transactions-${dateTag}.csv`,
     csv,
     'text/csv',
-    'Export Ledger CSV'
+    'Export Khata CSV'
   );
 }
 

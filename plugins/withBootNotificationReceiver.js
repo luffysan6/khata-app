@@ -2,9 +2,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { withAndroidManifest, withDangerousMod } = require('expo/config-plugins');
 
-const RECEIVER_CLASS = 'LedgerBootReceiver';
+const RECEIVER_CLASS = 'KhataBootReceiver';
 
-const RECEIVER_SOURCE = `package com.personal.ledger
+const RECEIVER_SOURCE = `package com.personal.khata
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -12,7 +12,7 @@ import android.content.Intent
 import android.os.Bundle
 import expo.modules.notifications.service.delegates.FirebaseMessagingDelegate
 
-class LedgerBootReceiver : BroadcastReceiver() {
+class KhataBootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val action = intent.action ?: return
     if (
@@ -24,7 +24,7 @@ class LedgerBootReceiver : BroadcastReceiver() {
     ) {
       try {
         val bundle = Bundle().apply {
-          putString("actionIdentifier", "ledger.boot_repost")
+          putString("actionIdentifier", "khata.boot_repost")
         }
         FirebaseMessagingDelegate.runTaskManagerTasks(context.applicationContext, bundle)
       } catch (_: Throwable) {
@@ -38,7 +38,7 @@ function withBootNotificationReceiver(config) {
   config = withDangerousMod(config, [
     'android',
     async (modConfig) => {
-      const pkg = modConfig.android?.package || 'com.personal.ledger';
+      const pkg = modConfig.android?.package || 'com.personal.khata';
       const pkgPath = pkg.replace(/\./g, path.sep);
       const targetDir = path.join(
         modConfig.modRequest.platformProjectRoot,
@@ -49,7 +49,7 @@ function withBootNotificationReceiver(config) {
         pkgPath
       );
       fs.mkdirSync(targetDir, { recursive: true });
-      const content = RECEIVER_SOURCE.replace('package com.personal.ledger', `package ${pkg}`);
+      const content = RECEIVER_SOURCE.replace('package com.personal.khata', `package ${pkg}`);
       fs.writeFileSync(path.join(targetDir, `${RECEIVER_CLASS}.kt`), content, 'utf8');
       return modConfig;
     },

@@ -1,6 +1,6 @@
 # Project Rules & Engineering Instructions
 
-> Active workspace rules for `working-title-ledger` (`Ledger`). Follow every section below alongside the linked reference specs.
+> Active workspace rules for `khata` (`Khata`). Follow every section below alongside the linked reference specs.
 
 ## 1. Sources of Truth
 

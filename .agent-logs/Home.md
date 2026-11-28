@@ -10,7 +10,7 @@ tags:
 
 # Agent Logs — Knowledge Graph Home
 
-> Central Obsidian Map of Content (MOC) for **`working-title-ledger`** (`Ledger`).
+> Central Obsidian Map of Content (MOC) for **`Khata`** (`khata`, formerly `working-title-ledger`).
 > Every session log, architectural decision (ADR), module map, and feature plan connects here so no note is orphaned and future contributors have full project memory.
 
 ## Project Specs & Rules
@@ -23,6 +23,7 @@ tags:
 ---
 
 ## Recent Sessions
+- [[sessions/2026-11-28-02-branding-khata-name-and-icon|2026-11-28 (02): Rename App to Khata & Generate Braun-Inspired Minimalist Icon Suite]]
 - [[sessions/2026-11-28-phase7-followups-and-scalability-completion|2026-11-28: Phase 7 Follow-ups & Scalability Guide Completion]]
 - [[sessions/2026-11-27-minimal-design-redesign|2026-11-27: Minimal Design System Redesign & Multi-Branch Git Tracking]]
 - [[sessions/2026-11-27-register-awesome-design-skills|2026-11-27: Register Awesome Design Skills in .agents/skills.json]]

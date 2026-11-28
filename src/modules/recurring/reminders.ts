@@ -3,8 +3,8 @@ import * as Notifications from 'expo-notifications';
 import { formatMoney, isAndroid, isWeb } from '@/core';
 import type { RecurringRuleListItem } from './schema';
 
-const REMINDER_CHANNEL_ID = 'ledger_recurring_reminders';
-const REMINDER_PREFIX = 'ledger-reminder:';
+const REMINDER_CHANNEL_ID = 'khata_recurring_reminders';
+const REMINDER_PREFIX = 'khata-reminder:';
 
 async function ensureReminderChannel(): Promise<void> {
   if (!isAndroid) {

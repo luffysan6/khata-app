@@ -7,7 +7,7 @@ import { ensureTransactionsFts, rebuildTransactionsFts } from './fts';
 import { schema } from './schema';
 import { seedIfEmpty } from './seed';
 
-const DB_NAME = 'ledger.db';
+const DB_NAME = 'khata.db';
 
 const sqlite = openDatabaseSync(DB_NAME, {
   enableChangeListener: true,
