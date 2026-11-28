@@ -205,11 +205,11 @@ export const tagsBackupContributors: BackupTableContributor[] = [
     order: 1,
     exportRows: () => listAllTagsForBackup(),
     validateRows: (rows) => validateTagBackupRows(rows),
-    clearRows: async (tx) => {
-      await (tx as DbTx).delete(tags);
+    clearRows: (tx) => {
+      (tx as DbTx).delete(tags).run();
     },
-    restoreRows: async (tx, rows) => {
-      await (tx as DbTx).insert(tags).values(rows as TagRow[]);
+    restoreRows: (tx, rows) => {
+      (tx as DbTx).insert(tags).values(rows as TagRow[]).run();
     },
   },
   {
@@ -218,11 +218,11 @@ export const tagsBackupContributors: BackupTableContributor[] = [
     exportRows: () => listAllTransactionTagsForBackup(),
     validateRows: (rows, coreIds) =>
       validateTransactionTagBackupRows(rows, coreIds.transactionIds),
-    clearRows: async (tx) => {
-      await (tx as DbTx).delete(transactionTags);
+    clearRows: (tx) => {
+      (tx as DbTx).delete(transactionTags).run();
     },
-    restoreRows: async (tx, rows) => {
-      await (tx as DbTx).insert(transactionTags).values(rows as TransactionTagRow[]);
+    restoreRows: (tx, rows) => {
+      (tx as DbTx).insert(transactionTags).values(rows as TransactionTagRow[]).run();
     },
   },
 ];

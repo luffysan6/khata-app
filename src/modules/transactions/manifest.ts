@@ -1,4 +1,5 @@
 import type { ModuleManifest } from '@/core';
+import { purgeExpiredDeletedTransactions } from './service';
 
 export const transactionsModuleManifest: ModuleManifest = {
   id: 'transactions',
@@ -16,7 +17,7 @@ export const transactionsModuleManifest: ModuleManifest = {
       label: 'Ledger',
       route: '/ledger',
       order: 1,
-      icon: 'list',
+      icon: 'receipt-long',
     },
   ],
   settingsSections: [
@@ -28,4 +29,7 @@ export const transactionsModuleManifest: ModuleManifest = {
       order: 5,
     },
   ],
+  onAppReady: async () => {
+    await purgeExpiredDeletedTransactions();
+  },
 };

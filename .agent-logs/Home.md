@@ -1,6 +1,6 @@
 ---
 type: moc
-date: 2026-11-27
+date: 2026-11-28
 status: active
 tags:
   - moc
@@ -23,6 +23,7 @@ tags:
 ---
 
 ## Recent Sessions
+- [[sessions/2026-11-28-phase7-followups-and-scalability-completion|2026-11-28: Phase 7 Follow-ups & Scalability Guide Completion]]
 - [[sessions/2026-11-27-minimal-design-redesign|2026-11-27: Minimal Design System Redesign & Multi-Branch Git Tracking]]
 - [[sessions/2026-11-27-register-awesome-design-skills|2026-11-27: Register Awesome Design Skills in .agents/skills.json]]
 - [[sessions/2026-11-27-phase-9-implementation|2026-11-27: Phase 9 Implementation (Itemized Splits, Local Importer & Configurable Currency)]]
@@ -41,32 +42,33 @@ tags:
 - [[decisions/ADR-0005-phase8-fts5-tags-backup-contributors|ADR-0005: Phase 8 Standalone FTS5 Index, Modular BackupTableContributor & #Tag Extraction]] — `accepted`
 - [[decisions/ADR-0006-phase9-splits-importer-currency|ADR-0006: Phase 9 Itemized Splits Attribution, Local Statement Importer & Currency Abstraction]] — `accepted`
 - [[decisions/ADR-0007-minimal-design-system|ADR-0007: Minimal Editorial Design System & Warm-Stone / Obsidian Tokens]] — `accepted`
+- [[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup|ADR-0008: Real node:sqlite Test Harness, Manifest Decoupling, Sync Transaction Invariant & Portable ZIP Backups]] — `accepted`
 
 ---
 
 ## Feature Tracks
-- [[features/phase-7-reliability-and-undo|Phase 7: Reliability, Undo Toast, Rollover Math & Portable Backups]] — `implemented (core slice)`
+- [[features/phase-7-reliability-and-undo|Phase 7: Reliability, Undo Toast, Rollover Math & Portable Backups]] — `completed`
 - [[features/phase-8-search-tags-and-insights|Phase 8: FTS5 Search, Needs-Review Triage, #Tags & Deterministic Insights]] — `completed`
 - [[features/phase-9-splits-importer-and-currency|Phase 9: Itemized Splits, Local Importer & Configurable Currency]] — `completed`
 
 ---
 
 ## Module Knowledge Map
-- [[modules/core|core]] — DB client, base tables + FTS5 index (`fts.ts`), `CurrencyConfig` & `useCurrencyConfig`, diagnostics, undo store, `BackupTableContributor`, `ParserRuleContributor`, `SheetHeader`, `SplitEditorSheet`, `TagSelectSheet`
-- [[modules/capture|capture]] — Sub-3s capture screen, type-aware default account, quick actions, warm-reset flow
-- [[modules/transactions|transactions]] — Ledger UI, Search UI (`/search`), Batch Triage UI (`/triage`), Detail UI (with `SplitEditorSheet`), RecentlyDeleted UI (`/trash`), SQL JOIN/GROUP BY queries
-- [[modules/splits|splits]] — Itemized `transaction_splits` schema (`0004_chunky_switch.sql`), sum invariant validation, backup contributor
-- [[modules/importer|importer]] — Offline CSV & pasted bank/UPI SMS importer (`/import`), ±24h dedup preview, coalesced batch insert
-- [[modules/tags|tags]] — `#Tags` & reimbursable tracking (`tags` + `transaction_tags`), declarative `#tag` parser rule, backup contributors, Tags UI (`/tags`)
-- [[modules/insights|insights]] — Deterministic SQL spending insights (MoM trends, daily pace, recurring split, top notes, 6m cashflow) at `/insights`
-- [[modules/accounts|accounts]] — Account CRUD, transfers, SQL-aggregated account balances
-- [[modules/categories|categories]] — Expense/income categories, usage-frequency ordering
-- [[modules/budgets|budgets]] — Monthly category limits, 80%/100% status, bounded 12-month rollover carry-over, undo restore
-- [[modules/parser|parser]] — Deterministic quick-entry pipeline + pluggable `#tag` rule, learned keywords, RulesScreen
-- [[modules/notification|notification]] — Ongoing silent notification, inline reply, native 3s feedback restore, lockscreen/budget preferences
-- [[modules/recurring|recurring]] — Weekly/monthly/yearly rules, auto-post catch-up, reminders, undo restore
-- [[modules/export|export]] — CSV export, FK-validated JSON backup/restore with modular `moduleTables`, orphaned attachment cleanup
-- [[modules/settings|settings]] — Typed SQLite settings, biometric/PIN AppLockGate, notification & capture preferences, MoreScreen
+- [[modules/core|core]] — DB client, shared `baseColumns` & schema aggregation, FTS5 index (`fts.ts`), `CurrencyConfig` & `useCurrencyConfig`, diagnostics, undo store, `ModuleRegistry` UI/lifecycle/seed hooks, `node:sqlite` test harness + architecture guardrails, shared UI primitives
+- [[modules/capture|capture]] — Sub-3s capture screen (`<=215` lines), type-aware default account, `useCaptureController`, `capture.top` slot, quick actions, warm-reset flow
+- [[modules/transactions|transactions]] — Decomposed Ledger/Search/Triage/Detail/Trash screens, controller hooks, `ledger.top` slot, SQL JOIN/GROUP BY queries, itemized splits
+- [[modules/splits|splits]] — Itemized `transaction_splits` schema (`0004_chunky_switch.sql`), sync transaction save, sum invariant validation, backup contributor
+- [[modules/importer|importer]] — Offline CSV & pasted bank/UPI SMS importer (`/import`), `useImporterController`, ±24h dedup preview, coalesced batch insert
+- [[modules/tags|tags]] — `#Tags` & reimbursable tracking (`tags` + `transaction_tags`), declarative `#tag` parser rule, backup contributors, decomposed Tags UI (`/tags`)
+- [[modules/insights|insights]] — Deterministic SQL spending insights (MoM trends, daily pace, recurring split, top notes, 6m cashflow) with extracted breakdown sections
+- [[modules/accounts|accounts]] — Account CRUD, transfers, module-owned `db.ts`, SQL-aggregated account balances, decomposed row/sheet UI
+- [[modules/categories|categories]] — Expense/income categories, module-owned `db.ts`, manifest seed hook, usage-frequency ordering, decomposed row/sheet UI
+- [[modules/budgets|budgets]] — Monthly category limits, module-owned `db.ts`, bounded 12-month rollover carry-over, `useBudgetsController`, decomposed row/sheet UI
+- [[modules/parser|parser]] — Deterministic quick-entry pipeline + pluggable `#tag` rule, module-owned `db.ts`, decomposed `RulesScreen`
+- [[modules/notification|notification]] — Ongoing silent notification, inline reply, `capture.top` banner contributor, manifest lifecycle/event wiring, native 3s restore
+- [[modules/recurring|recurring]] — Weekly/monthly/yearly rules, module-owned `db.ts`, auto-post catch-up, reminders, `useRecurringController` & decomposed UI
+- [[modules/export|export]] — CSV export, pure-TS ZIP & JSON backup/restore (including receipt binaries), dry-run sheet, `BackupReminderBanner` (`ledger.top`), orphaned attachment cleanup
+- [[modules/settings|settings]] — Typed SQLite settings (`db.ts`), biometric/PIN `AppLockGate`, currency formatting, `useMoreController` & decomposed `MoreScreen`
 
 ---
 

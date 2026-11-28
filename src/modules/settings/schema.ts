@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export { settings, type SettingRow } from '@/core/db/schema';
+export { settings, type SettingRow } from './db';
 
 export const SETTING_KEYS = {
   STAY_OPEN_AFTER_SAVE: 'capture.stayOpenAfterSave',

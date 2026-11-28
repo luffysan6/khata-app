@@ -1,26 +1,16 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { memo, useCallback, useEffect, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-  BottomSheetModal,
+  FloatingAddButton,
   ScreenHeader,
-  SegmentedControl,
-  SheetHeader,
   eventBus,
   formatMoney,
-  minorToKeypadString,
   parseMoneyInputToMinor,
+  recordDiagnostic,
   useAppTheme,
   useCurrencyConfig,
 } from '@/core';
@@ -31,231 +21,122 @@ import {
   setAccountArchived,
   updateAccount,
 } from '../service';
+import { AccountListRow } from './components/AccountListRow';
+import { AccountFormSheet } from './sheets/AccountFormSheet';
 
-const ACCOUNT_TYPE_OPTIONS: ReadonlyArray<{ value: AccountType; label: string }> = [
-  { value: 'cash', label: 'Cash' },
-  { value: 'upi', label: 'UPI' },
-  { value: 'bank', label: 'Bank' },
-  { value: 'card', label: 'Card' },
-];
+function parseSignedMinor(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return 0;
+  }
+  const negative = trimmed.startsWith('-');
+  const unsigned = negative ? trimmed.slice(1).trim() : trimmed;
+  const parsed = parseMoneyInputToMinor(unsigned);
+  if (parsed === null) {
+    return null;
+  }
+  return negative ? -parsed : parsed;
+}
 
-const TYPE_LABELS: Record<AccountType, string> = {
-  cash: 'Cash',
-  upi: 'UPI',
-  bank: 'Bank',
-  card: 'Card',
-};
-
-const AccountListRow = memo(function AccountListRow({
-  item,
-  onOpenLedger,
-  onEdit,
-}: {
-  item: AccountWithBalance;
-  onOpenLedger: (id: string) => void;
-  onEdit: (acc: AccountWithBalance) => void;
-}) {
-  const theme = useAppTheme();
-
-  const meta = item.archived
-    ? `${TYPE_LABELS[item.type]} · Archived`
-    : TYPE_LABELS[item.type];
-
-  const balanceColor =
-    item.balanceMinor < 0
-      ? theme.colors.money.danger
-      : item.archived
-        ? theme.colors.ink.muted
-        : theme.colors.ink.primary;
-
-  return (
-    <View
-      style={[
-        styles.row,
-        {
-          minHeight: 60,
-          backgroundColor: theme.colors.bg.surface,
-          borderBottomWidth: theme.touch.hairline,
-          borderBottomColor: theme.colors.border.hairline,
-        },
-      ]}
-    >
-      <Pressable
-        accessibilityRole="button"
-        android_ripple={{ color: theme.colors.ripple }}
-        onPress={() => onOpenLedger(item.id)}
-        style={[
-          styles.rowMain,
-          {
-            minHeight: 60,
-            paddingLeft: theme.spacing.lg,
-            paddingRight: theme.spacing.sm,
-            paddingVertical: theme.spacing.md,
-          },
-        ]}
-      >
-        <View style={styles.rowLeft}>
-          <Text
-            numberOfLines={1}
-            style={[
-              theme.typography.bodyMedium,
-              {
-                color: item.archived
-                  ? theme.colors.ink.muted
-                  : theme.colors.ink.primary,
-              },
-            ]}
-          >
-            {item.name}
-          </Text>
-          <Text style={[theme.typography.meta, { color: theme.colors.ink.muted, marginTop: theme.spacing.xs }]}>
-            {meta}
-          </Text>
-        </View>
-
-        <Text
-          style={[
-            theme.typography.bodyMedium,
-            theme.typography.amountTabular,
-            { color: balanceColor, textAlign: 'right' },
-          ]}
-        >
-          {formatMoney(item.balanceMinor)}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Edit ${item.name}`}
-        android_ripple={{ color: theme.colors.ripple }}
-        onPress={() => onEdit(item)}
-        style={[styles.editBtn, { minWidth: theme.touch.minTarget, minHeight: 60 }]}
-      >
-        <MaterialIcons name="more-vert" size={20} color={theme.colors.ink.muted} />
-      </Pressable>
-    </View>
-  );
-});
+function signedMinorToText(minor: number): string {
+  const sign = minor < 0 ? '-' : '';
+  const abs = Math.abs(minor);
+  const whole = Math.trunc(abs / 100);
+  const frac = abs % 100;
+  return frac === 0 ? `${sign}${whole}` : `${sign}${whole}.${String(frac).padStart(2, '0')}`;
+}
 
 export function AccountsScreen() {
   const theme = useAppTheme();
-  const currency = useCurrencyConfig();
   const router = useRouter();
+  useCurrencyConfig();
 
   const [accounts, setAccounts] = useState<AccountWithBalance[]>([]);
   const [totalMinor, setTotalMinor] = useState(0);
   const [showArchived, setShowArchived] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<AccountWithBalance | null>(null);
-  const [formName, setFormName] = useState('');
-  const [formType, setFormType] = useState<AccountType>('bank');
-  const [formOpening, setFormOpening] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [type, setType] = useState<AccountType>('bank');
+  const [openingText, setOpeningText] = useState('0');
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    const res = await getAccountsWithBalances(showArchived);
-    setAccounts(res.accounts);
-    setTotalMinor(res.totalActiveMinor);
+    try {
+      const res = await getAccountsWithBalances(showArchived);
+      setAccounts(res.accounts);
+      setTotalMinor(res.totalActiveMinor);
+      setErrorMessage(null);
+    } catch (err: unknown) {
+      setErrorMessage(recordDiagnostic('accounts.load', err));
+    }
   }, [showArchived]);
 
   useFocusEffect(
     useCallback(() => {
-      loadData().catch(() => undefined);
+      void loadData();
     }, [loadData])
   );
 
   useEffect(() => {
+    const refresh = () => void loadData();
     const unsubs = [
-      eventBus.on('account.updated', () => {
-        loadData().catch(() => undefined);
-      }),
-      eventBus.on('transaction.created', () => {
-        loadData().catch(() => undefined);
-      }),
-      eventBus.on('transaction.updated', () => {
-        loadData().catch(() => undefined);
-      }),
-      eventBus.on('transaction.deleted', () => {
-        loadData().catch(() => undefined);
-      }),
+      eventBus.on('transaction.created', refresh),
+      eventBus.on('transaction.updated', refresh),
+      eventBus.on('transaction.deleted', refresh),
+      eventBus.on('account.updated', refresh),
+      eventBus.on('transactions.bulkChanged', refresh),
     ];
-    return () => {
-      for (const unsub of unsubs) {
-        unsub();
-      }
-    };
+    return () => unsubs.forEach((u) => u());
   }, [loadData]);
 
   const openCreate = () => {
     setEditingAccount(null);
-    setFormName('');
-    setFormType('bank');
-    setFormOpening('');
+    setName('');
+    setType('bank');
+    setOpeningText('0');
     setFormError(null);
     setSheetOpen(true);
   };
 
-  const openEdit = useCallback((acc: AccountWithBalance) => {
-    setEditingAccount(acc);
-    setFormName(acc.name);
-    setFormType(acc.type);
-    setFormOpening(
-      acc.openingBalanceMinor === 0
-        ? ''
-        : acc.openingBalanceMinor < 0
-          ? `-${minorToKeypadString(Math.abs(acc.openingBalanceMinor))}`
-          : minorToKeypadString(acc.openingBalanceMinor)
-    );
+  const openEdit = (item: AccountWithBalance) => {
+    setEditingAccount(item);
+    setName(item.name);
+    setType(item.type);
+    setOpeningText(signedMinorToText(item.openingBalanceMinor));
     setFormError(null);
     setSheetOpen(true);
-  }, []);
-
-  const handleOpenLedger = useCallback(
-    (id: string) => {
-      router.push({ pathname: '/ledger', params: { accountId: id } });
-    },
-    [router]
-  );
+  };
 
   const handleSave = async () => {
-    if (saving) {
+    const openingMinor = parseSignedMinor(openingText);
+    if (openingMinor === null) {
+      setFormError('Enter a valid opening balance');
       return;
     }
-
-    const trimmedOpening = formOpening.trim();
-    let openingMinor = 0;
-    if (trimmedOpening.length > 0) {
-      const isNegative = trimmedOpening.startsWith('-');
-      const unsigned = isNegative ? trimmedOpening.slice(1) : trimmedOpening;
-      const parsed = parseMoneyInputToMinor(unsigned);
-      if (parsed === null) {
-        setFormError('Enter a valid opening balance');
-        return;
-      }
-      openingMinor = isNegative ? -parsed : parsed;
-    }
-
     setSaving(true);
     setFormError(null);
     try {
       if (editingAccount) {
         await updateAccount(editingAccount.id, {
-          name: formName,
-          type: formType,
+          name: name.trim(),
+          type,
           openingBalanceMinor: openingMinor,
         });
       } else {
         await createAccount({
-          name: formName,
-          type: formType,
+          name: name.trim(),
+          type,
           openingBalanceMinor: openingMinor,
         });
       }
       setSheetOpen(false);
+      await loadData();
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Could not save account');
+      setFormError(recordDiagnostic('accounts.save', err));
     } finally {
       setSaving(false);
     }
@@ -265,53 +146,37 @@ export function AccountsScreen() {
     if (!editingAccount) {
       return;
     }
-    await setAccountArchived(editingAccount.id, !editingAccount.archived);
-    setSheetOpen(false);
+    setSaving(true);
+    try {
+      await setAccountArchived(editingAccount.id, !editingAccount.archived);
+      setSheetOpen(false);
+      await loadData();
+    } catch (err: unknown) {
+      setFormError(recordDiagnostic('accounts.archive', err));
+    } finally {
+      setSaving(false);
+    }
   };
-
-  const renderItem = useCallback(
-    ({ item }: { item: AccountWithBalance }) => (
-      <AccountListRow
-        item={item}
-        onOpenLedger={handleOpenLedger}
-        onEdit={openEdit}
-      />
-    ),
-    [handleOpenLedger, openEdit]
-  );
 
   return (
     <SafeAreaView
-      edges={['top']}
-      style={[styles.container, { backgroundColor: theme.colors.bg.canvas }]}
+      edges={['top', 'bottom']}
+      style={[styles.safe, { backgroundColor: theme.colors.bg.canvas }]}
     >
       <ScreenHeader
         title="Accounts"
+        onBack={() => router.back()}
         rightSlot={
-          <View style={[styles.headerActions, { gap: theme.spacing.xs }]}>
-            <Pressable
-              accessibilityRole="button"
-              android_ripple={{ color: theme.colors.ripple }}
-              onPress={() =>
-                router.push({ pathname: '/capture', params: { from: 'ledger', type: 'transfer' } })
-              }
-              style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
-            >
-              <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.secondary }]}>
-                Transfer
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              android_ripple={{ color: theme.colors.ripple }}
-              onPress={openCreate}
-              style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
-            >
-              <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-                Add
-              </Text>
-            </Pressable>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            android_ripple={{ color: theme.colors.ripple }}
+            onPress={() => setShowArchived((v) => !v)}
+            style={[styles.headerBtn, { paddingHorizontal: theme.spacing.md }]}
+          >
+            <Text style={[theme.typography.metaMedium, { color: theme.colors.accentInk }]}>
+              {showArchived ? 'Hide archived' : 'Show archived'}
+            </Text>
+          </Pressable>
         }
       />
 
@@ -319,221 +184,87 @@ export function AccountsScreen() {
         style={[
           styles.summaryStrip,
           {
-            paddingHorizontal: theme.spacing.lg,
-            paddingVertical: theme.spacing.md,
             backgroundColor: theme.colors.bg.surface,
             borderBottomWidth: theme.touch.hairline,
             borderBottomColor: theme.colors.border.hairline,
+            paddingHorizontal: theme.spacing.lg,
+            paddingVertical: theme.spacing.md,
           },
         ]}
       >
-        <View>
-          <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
-            Total balance
-          </Text>
-          <Text
-            style={[
-              theme.typography.title,
-              theme.typography.amountTabular,
-              {
-                color:
-                  totalMinor < 0 ? theme.colors.money.danger : theme.colors.ink.primary,
-                marginTop: theme.spacing.xs,
-              },
-            ]}
-          >
-            {formatMoney(totalMinor)}
+        <Text style={[theme.typography.body, { color: theme.colors.ink.secondary }]}>
+          Active balance
+        </Text>
+        <Text
+          style={[
+            theme.typography.title,
+            theme.typography.amountTabular,
+            {
+              color: totalMinor < 0 ? theme.colors.money.danger : theme.colors.ink.primary,
+            },
+          ]}
+        >
+          {formatMoney(totalMinor)}
+        </Text>
+      </View>
+
+      {errorMessage ? (
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingVertical: theme.spacing.sm,
+            backgroundColor: theme.colors.bg.surface,
+            borderBottomWidth: theme.touch.hairline,
+            borderBottomColor: theme.colors.money.danger,
+          }}
+        >
+          <Text style={[theme.typography.meta, { color: theme.colors.money.danger }]}>
+            {errorMessage}
           </Text>
         </View>
+      ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          android_ripple={{ color: theme.colors.ripple }}
-          onPress={() => setShowArchived((prev) => !prev)}
-          style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
-        >
-          <Text style={[theme.typography.metaMedium, { color: theme.colors.ink.secondary }]}>
-            {showArchived ? 'Hide archived' : 'Show archived'}
-          </Text>
-        </Pressable>
-      </View>
-
-      <View style={styles.listWrap}>
-        <FlashList
-          data={accounts}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 96 }}
-          ListEmptyComponent={
-            <View style={[styles.empty, { padding: theme.spacing.xxl, gap: theme.spacing.md }]}>
-              <Text style={[theme.typography.body, { color: theme.colors.ink.secondary }]}>
-                No accounts yet
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                android_ripple={{ color: theme.colors.ripple }}
-                onPress={openCreate}
-                style={[styles.textBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.lg }]}
-              >
-                <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-                  Add account
-                </Text>
-              </Pressable>
-            </View>
-          }
-        />
-      </View>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Add entry"
-        android_ripple={{ color: theme.colors.rippleOnAccent }}
-        onPress={() => router.push('/capture?from=ledger')}
-        style={[
-          styles.fab,
-          {
-            right: theme.spacing.lg,
-            bottom: theme.spacing.lg,
-            borderRadius: theme.radius.control,
-            backgroundColor: theme.colors.accent,
-            borderWidth: theme.touch.hairline,
-            borderColor: theme.colors.border.strong,
-          },
-        ]}
-      >
-        <MaterialIcons name="add" size={26} color={theme.colors.onAccent} />
-      </Pressable>
-
-      <BottomSheetModal visible={sheetOpen} onClose={() => setSheetOpen(false)} maxHeightPercent="85%">
-        <SheetHeader
-          title={editingAccount ? 'Edit account' : 'New account'}
-          onClose={() => setSheetOpen(false)}
-          closeLabel="Close"
-        />
-
-        <ScrollView keyboardShouldPersistTaps="handled">
-          <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
-            <View style={{ gap: theme.spacing.xs }}>
-              <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>Name</Text>
-              <TextInput
-                value={formName}
-                onChangeText={setFormName}
-                placeholder="HDFC Savings"
-                placeholderTextColor={theme.colors.ink.muted}
-                maxLength={40}
-                style={[
-                  theme.typography.body,
-                  {
-                    minHeight: theme.touch.minTarget,
-                    paddingHorizontal: theme.spacing.md,
-                    borderRadius: theme.radius.compact,
-                    borderWidth: theme.touch.hairline,
-                    borderColor: theme.colors.border.hairline,
-                    backgroundColor: theme.colors.bg.subtle,
-                    color: theme.colors.ink.primary,
-                  },
-                ]}
-              />
-            </View>
-
-            <View style={{ gap: theme.spacing.xs }}>
-              <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>Type</Text>
-              <SegmentedControl
-                options={ACCOUNT_TYPE_OPTIONS}
-                value={formType}
-                onChange={setFormType}
-              />
-            </View>
-
-            <View style={{ gap: theme.spacing.xs }}>
-              <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
-                {`Opening balance (${currency.symbol.trim()})`}
-              </Text>
-              <TextInput
-                value={formOpening}
-                onChangeText={setFormOpening}
-                placeholder="0"
-                placeholderTextColor={theme.colors.ink.muted}
-                keyboardType="numeric"
-                style={[
-                  theme.typography.body,
-                  theme.typography.amountTabular,
-                  {
-                    minHeight: theme.touch.minTarget,
-                    paddingHorizontal: theme.spacing.md,
-                    borderRadius: theme.radius.compact,
-                    borderWidth: theme.touch.hairline,
-                    borderColor: theme.colors.border.hairline,
-                    backgroundColor: theme.colors.bg.subtle,
-                    color: theme.colors.ink.primary,
-                  },
-                ]}
-              />
-            </View>
-
-            {formError ? (
-              <Text style={[theme.typography.meta, { color: theme.colors.money.danger }]}>
-                {formError}
-              </Text>
-            ) : null}
-
-            <Pressable
-              accessibilityRole="button"
-              android_ripple={{ color: theme.colors.rippleOnAccent }}
-              onPress={handleSave}
-              disabled={saving}
-              style={[
-                styles.primaryBtn,
-                {
-                  minHeight: 52,
-                  borderRadius: theme.radius.control,
-                  backgroundColor: theme.colors.accent,
-                  opacity: saving ? 0.7 : 1,
-                },
-              ]}
-            >
-              <Text style={[theme.typography.bodyMedium, { color: theme.colors.onAccent }]}>
-                {saving ? 'Saving' : 'Save'}
-              </Text>
-            </Pressable>
-
-            {editingAccount ? (
-              <Pressable
-                accessibilityRole="button"
-                android_ripple={{ color: theme.colors.ripple }}
-                onPress={handleToggleArchive}
-                style={[styles.archiveBtn, { minHeight: theme.touch.minTarget }]}
-              >
-                <Text
-                  style={[
-                    theme.typography.bodyMedium,
-                    {
-                      color: editingAccount.archived
-                        ? theme.colors.accentInk
-                        : theme.colors.money.danger,
-                    },
-                  ]}
-                >
-                  {editingAccount.archived ? 'Restore account' : 'Archive account'}
-                </Text>
-              </Pressable>
-            ) : null}
+      <FlashList
+        data={accounts}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <AccountListRow item={item} onPress={openEdit} />}
+        ListEmptyComponent={
+          <View style={{ padding: theme.spacing.xl, gap: theme.spacing.sm }}>
+            <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.primary }]}>
+              No accounts found
+            </Text>
           </View>
-        </ScrollView>
-      </BottomSheetModal>
+        }
+        contentContainerStyle={{ paddingBottom: 96 }}
+      />
+
+      <FloatingAddButton onPress={openCreate} accessibilityLabel="Add account" />
+
+      <AccountFormSheet
+        visible={sheetOpen}
+        editingAccount={editingAccount}
+        name={name}
+        type={type}
+        openingText={openingText}
+        saving={saving}
+        formError={formError}
+        onChangeName={setName}
+        onChangeType={setType}
+        onChangeOpeningText={setOpeningText}
+        onSave={handleSave}
+        onToggleArchive={handleToggleArchive}
+        onClose={() => setSheetOpen(false)}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
   },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  textBtn: {
+  headerBtn: {
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -541,46 +272,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  listWrap: {
-    flex: 1,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  rowMain: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  rowLeft: {
-    flex: 1,
-    paddingRight: 12,
-  },
-  editBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  empty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fab: {
-    position: 'absolute',
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtn: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  archiveBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

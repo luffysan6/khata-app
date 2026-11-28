@@ -9,12 +9,14 @@ related:
   - "[[Home]]"
   - "[[decisions/ADR-0005-phase8-fts5-tags-backup-contributors]]"
   - "[[decisions/ADR-0006-phase9-splits-importer-currency]]"
+  - "[[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]"
   - "[[features/phase-8-search-tags-and-insights]]"
   - "[[features/phase-9-splits-importer-and-currency]]"
   - "[[sessions/2026-11-27-roadmap-scalability-and-logging-setup]]"
   - "[[sessions/2026-11-27-phase-8-implementation]]"
   - "[[sessions/2026-11-27-fix-tags-parser-circular-startup]]"
   - "[[sessions/2026-11-27-phase-9-implementation]]"
+  - "[[sessions/2026-11-28-phase7-followups-and-scalability-completion]]"
 ---
 
 # Module: `parser`
@@ -25,21 +27,15 @@ related:
 Deterministic, pluggable 6-rule quick-entry parser pipeline (`amountRule`, `explicitSignRule`, `accountTagRule`, `intentKeywordRule`, `categoryKeywordRule`, `defaultsRule`) supporting configured currency symbols/decimals (`ParseContext.currency`), `loadParserContext()` for batch imports, keyword hit-count learning on `transaction.created` / `transaction.updated`, and `RulesScreen` editor.
 
 ## Key Files
-- `src/modules/parser/index.ts`
-- `src/modules/parser/manifest.ts`
-- `src/modules/parser/pipeline.ts` (`runParserPipeline`, `registerParserRule`, reads `moduleRegistry.getParserRuleContributors()`)
-- `src/modules/parser/rules.ts` (`parseAmountTokenToMinor`, `amountRule`, etc.)
-- `src/modules/parser/repo.ts`
-- `src/modules/parser/service.ts` (`loadParserContext`, `parseQuickEntry`)
-- `src/modules/parser/types.ts`
-- `src/modules/parser/ui/RulesScreen.tsx` (484 lines)
+- `src/modules/parser/{db,index,manifest,pipeline,rules,repo,service,types}.ts`
+- `src/modules/parser/ui/RulesScreen.tsx` (214 lines), `components/RuleListRow.tsx`, `sheets/RuleFormSheet.tsx`
 
 ## Known Scalability & Quality Notes
-- Integrated `hashtagParserRule` from [[modules/tags|tags]] declaratively via `ModuleManifest.parserRules` / `moduleRegistry.getParserRuleContributors()` (eliminating the `tags -> parser` runtime cycle and startup crash).
-- Generalized `amountRule` and added `loadParserContext()` in Phase 9 so [[modules/importer|importer]] classifies batches in memory with zero per-row SQLite reads while batch inserts emit coalesced `transactions.bulkChanged`.
-- `RulesScreen.tsx` (484 lines) can be split into section components/sheets.
+- Moved `keywordRules` Drizzle table into `src/modules/parser/db.ts`.
+- Integrated `hashtagParserRule` from [[modules/tags|tags]] declaratively via `ModuleManifest.parserRules` / `moduleRegistry.getParserRuleContributors()`, eliminating circular runtime dependencies.
+- Decomposed `RulesScreen.tsx` (214 lines) into `RuleListRow` and `RuleFormSheet` using shared `<FloatingAddButton />` and `recordDiagnostic` error reporting.
 
 ## Linked Decisions, Features & Sessions
-- Decisions: [[decisions/ADR-0005-phase8-fts5-tags-backup-contributors]], [[decisions/ADR-0006-phase9-splits-importer-currency]]
+- Decisions: [[decisions/ADR-0005-phase8-fts5-tags-backup-contributors]], [[decisions/ADR-0006-phase9-splits-importer-currency]], [[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]
 - Features: [[features/phase-8-search-tags-and-insights]], [[features/phase-9-splits-importer-and-currency]]
-- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-8-implementation]], [[sessions/2026-11-27-fix-tags-parser-circular-startup]], [[sessions/2026-11-27-phase-9-implementation]]
+- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-8-implementation]], [[sessions/2026-11-27-fix-tags-parser-circular-startup]], [[sessions/2026-11-27-phase-9-implementation]], [[sessions/2026-11-28-phase7-followups-and-scalability-completion]]

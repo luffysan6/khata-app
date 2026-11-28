@@ -30,6 +30,73 @@ function extractSafeExtension(uri: string): string {
   return ALLOWED_EXTENSIONS.has(ext) ? ext : '.jpg';
 }
 
+function sanitizeAttachmentFileName(keyOrName: string): string | null {
+  const portable = toPortableAttachmentKey(keyOrName) ?? keyOrName;
+  const trimmed = portable.startsWith(ATTACHMENTS_PREFIX)
+    ? portable.slice(ATTACHMENTS_PREFIX.length)
+    : portable;
+  if (
+    !trimmed ||
+    trimmed.includes('/') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('..')
+  ) {
+    return null;
+  }
+  const dotIdx = trimmed.lastIndexOf('.');
+  if (dotIdx <= 0) {
+    return null;
+  }
+  const ext = trimmed.slice(dotIdx).toLowerCase();
+  return ALLOWED_EXTENSIONS.has(ext) ? trimmed : null;
+}
+
+/**
+ * Reads binary bytes for a stored attachment key or legacy URI if the file exists.
+ */
+export async function readManagedAttachmentBytes(
+  storedKeyOrUri: string | null | undefined
+): Promise<{ key: string; bytes: Uint8Array } | null> {
+  const resolved = resolveAttachmentUri(storedKeyOrUri);
+  if (!resolved) {
+    return null;
+  }
+  const portable = toPortableAttachmentKey(storedKeyOrUri);
+  const fileName = portable ? sanitizeAttachmentFileName(portable) : null;
+  if (!fileName) {
+    return null;
+  }
+  try {
+    const file = new File(resolved);
+    if (!file.exists) {
+      return null;
+    }
+    const bytes = await file.bytes();
+    return { key: `${ATTACHMENTS_PREFIX}${fileName}`, bytes };
+  } catch (err: unknown) {
+    recordDiagnostic('attachments.readBytes', err);
+    return null;
+  }
+}
+
+/**
+ * Writes raw receipt bytes from an archive into the managed `attachments/` folder.
+ */
+export async function writeManagedAttachmentBytes(
+  keyOrFileName: string,
+  bytes: Uint8Array
+): Promise<string | null> {
+  const fileName = sanitizeAttachmentFileName(keyOrFileName);
+  if (!fileName) {
+    return null;
+  }
+  const dir = getAttachmentsDirectory();
+  const target = new File(dir, fileName);
+  target.create({ overwrite: true });
+  await target.write(bytes);
+  return `${ATTACHMENTS_PREFIX}${fileName}`;
+}
+
 /**
  * Resolves a stored relative attachment key (`attachments/<ULID>.<ext>`) or legacy URI
  * into an absolute filesystem URI usable by Image components and File APIs.

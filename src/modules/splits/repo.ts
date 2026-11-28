@@ -106,10 +106,11 @@ export async function replaceSplitsForTransactionRow(
   items: readonly SplitDraftItem[],
   ts: number = nowMs()
 ): Promise<void> {
-  await db.transaction(async (tx) => {
-    await tx
+  db.transaction((tx) => {
+    tx
       .delete(transactionSplits)
-      .where(eq(transactionSplits.transactionId, transactionId));
+      .where(eq(transactionSplits.transactionId, transactionId))
+      .run();
 
     if (items.length === 0) {
       return;
@@ -127,7 +128,7 @@ export async function replaceSplitsForTransactionRow(
       deletedAt: null,
     }));
 
-    await tx.insert(transactionSplits).values(rows);
+    tx.insert(transactionSplits).values(rows).run();
   });
 }
 

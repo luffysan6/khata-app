@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export { accounts, type AccountRow } from '@/core/db/schema';
+export { accounts, type AccountRow } from './db';
 
 export const accountTypeSchema = z.enum(['cash', 'bank', 'upi', 'card']);
 export type AccountType = z.infer<typeof accountTypeSchema>;

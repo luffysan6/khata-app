@@ -8,6 +8,7 @@ export {
 export {
   buildBackupJson,
   buildTransactionsCsv,
+  parseAndSummarizeBackupBytes,
   validateAndSummarizeBackup,
   type DryRunParseResult,
 } from './serializer';
@@ -16,8 +17,10 @@ export {
   commitBackupRestore,
   exportCsvTransactions,
   exportJsonBackup,
+  exportZipBackup,
   pickAndDryRunBackupImport,
   shouldShowMonthlyBackupReminder,
   snoozeMonthlyBackupReminder,
 } from './service';
+export { buildZipArchive, crc32, isZipArchiveBytes, parseZipArchive } from './zip';
 export { ExportImportScreen } from './ui/ExportImportScreen';

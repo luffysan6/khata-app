@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export { categories, type CategoryRow } from '@/core/db/schema';
+export { categories, type CategoryRow } from './db';
 
 export const categoryKindSchema = z.enum(['expense', 'income']);
 export type CategoryKind = z.infer<typeof categoryKindSchema>;

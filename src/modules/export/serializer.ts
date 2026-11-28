@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 
-import { toPortableAttachmentKey } from '@/core/attachment-keys';
+import { ATTACHMENTS_PREFIX, toPortableAttachmentKey } from '@/core/attachment-keys';
 import type { BackupTableContributor } from '@/core/registry';
 import type {
   AccountRow,
@@ -14,6 +14,7 @@ import {
   type BackupPayload,
   type ImportDryRunSummary,
 } from './schema';
+import { isZipArchiveBytes, parseZipArchive } from './zip';
 
 function escapeCsvCell(value: string): string {
   if (/[",\r\n]/.test(value)) {
@@ -84,7 +85,12 @@ export function buildBackupJson(data: Omit<BackupPayload, 'version'>): string {
 }
 
 export type DryRunParseResult =
-  | { ok: true; payload: BackupPayload; summary: ImportDryRunSummary }
+  | {
+      ok: true;
+      payload: BackupPayload;
+      summary: ImportDryRunSummary;
+      bundledAttachments?: Record<string, Uint8Array>;
+    }
   | { ok: false; error: string };
 
 function validateBackupReferences(payload: BackupPayload): string | null {
@@ -220,5 +226,64 @@ export function validateAndSummarizeBackup(
       totalIncomeMinor,
       totalExpenseMinor,
     },
+  };
+}
+
+const utf8Decoder = new TextDecoder('utf-8', { fatal: false });
+
+/**
+ * Parses either raw JSON bytes or a `.zip` backup archive containing `backup.json` + `attachments/`.
+ */
+export function parseAndSummarizeBackupBytes(
+  bytes: Uint8Array,
+  fileName: string = '',
+  contributors: readonly BackupTableContributor[] = []
+): DryRunParseResult {
+  const looksLikeZip = isZipArchiveBytes(bytes) || fileName.toLowerCase().endsWith('.zip');
+  if (!looksLikeZip) {
+    return validateAndSummarizeBackup(utf8Decoder.decode(bytes), contributors);
+  }
+
+  let archiveFiles: Map<string, Uint8Array>;
+  try {
+    archiveFiles = parseZipArchive(bytes);
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Selected ZIP archive could not be read',
+    };
+  }
+
+  const backupJsonBytes = archiveFiles.get('backup.json');
+  if (!backupJsonBytes) {
+    return { ok: false, error: 'ZIP archive does not contain backup.json' };
+  }
+
+  const parsed = validateAndSummarizeBackup(utf8Decoder.decode(backupJsonBytes), contributors);
+  if (!parsed.ok) {
+    return parsed;
+  }
+
+  const bundledAttachments: Record<string, Uint8Array> = {};
+  for (const [entryName, entryBytes] of archiveFiles.entries()) {
+    if (!entryName.startsWith(ATTACHMENTS_PREFIX)) {
+      continue;
+    }
+    const baseName = entryName.slice(ATTACHMENTS_PREFIX.length);
+    if (!baseName || baseName.includes('/')) {
+      continue;
+    }
+    bundledAttachments[`${ATTACHMENTS_PREFIX}${baseName}`] = entryBytes;
+  }
+
+  const attachmentCount = Object.keys(bundledAttachments).length;
+  return {
+    ok: true,
+    payload: parsed.payload,
+    summary: {
+      ...parsed.summary,
+      bundledAttachmentCount: attachmentCount,
+    },
+    ...(attachmentCount > 0 ? { bundledAttachments } : {}),
   };
 }

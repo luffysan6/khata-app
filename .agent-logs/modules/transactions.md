@@ -12,6 +12,7 @@ related:
   - "[[decisions/ADR-0004-phase7-rollover-attachments-and-native-restore]]"
   - "[[decisions/ADR-0005-phase8-fts5-tags-backup-contributors]]"
   - "[[decisions/ADR-0006-phase9-splits-importer-currency]]"
+  - "[[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]"
   - "[[features/phase-7-reliability-and-undo]]"
   - "[[features/phase-8-search-tags-and-insights]]"
   - "[[features/phase-9-splits-importer-and-currency]]"
@@ -19,6 +20,7 @@ related:
   - "[[sessions/2026-11-27-phase-7-implementation]]"
   - "[[sessions/2026-11-27-phase-8-implementation]]"
   - "[[sessions/2026-11-27-phase-9-implementation]]"
+  - "[[sessions/2026-11-28-phase7-followups-and-scalability-completion]]"
 ---
 
 # Module: `transactions`
@@ -29,18 +31,18 @@ related:
 Core financial ledger: transaction creation, editing, soft-delete with Undo + 30-day Recently Deleted restore/purge (`/trash`), duplication, FTS5 search & multi-facet filtering (`/search`), one-tap needs-review triage (`/triage`), SQL monthly totals & day-grouped ledger presentation, tag filtering/editing, and itemized category splits via [[modules/splits|splits]].
 
 ## Key Files
-- `src/modules/transactions/index.ts`, `manifest.ts`, `repo.ts`, `service.ts`, `ledger-rows.ts`, `search-dates.ts`, `schema.ts`
-- `src/modules/transactions/ui/components/TransactionListRow.tsx`
-- `src/modules/transactions/ui/LedgerScreen.tsx`
-- `src/modules/transactions/ui/SearchScreen.tsx` & `src/app/search.tsx`
-- `src/modules/transactions/ui/NeedsReviewTriageScreen.tsx` & `src/app/triage.tsx`
-- `src/modules/transactions/ui/TransactionDetailScreen.tsx`
-- `src/modules/transactions/ui/RecentlyDeletedScreen.tsx` & `src/app/trash.tsx`
+- `src/modules/transactions/db.ts` (`transactions` Drizzle table), `index.ts`, `manifest.ts`, `repo.ts`, `service.ts`, `ledger-rows.ts`, `search-dates.ts`, `schema.ts`
+- `src/modules/transactions/hooks/{useLedgerController,useSearchController,useTransactionDetailController}.ts`
+- `src/modules/transactions/ui/components/{TransactionListRow,LedgerDayHeader,LedgerSummaryStrip,LedgerFilterBar,LedgerNeedsReviewStrip,DetailFieldsTable,DetailActionsSection,DeletedTransactionRow}.tsx`
+- `src/modules/transactions/ui/sheets/{SearchFacetsSheet,TransactionDetailSheets}.tsx`
+- `src/modules/transactions/ui/{LedgerScreen,SearchScreen,NeedsReviewTriageScreen,TransactionDetailScreen,RecentlyDeletedScreen}.tsx`
 
 ## Known Scalability & Quality Notes
-- Extracted `TransactionListRow` in Phase 8 and added split summary display, split category filtering in `repo.ts`, and `SplitEditorSheet` integration in Phase 9; `LedgerScreen.tsx` and `TransactionDetailScreen.tsx` can still decompose their remaining inline sheets/headers further.
+- Moved `transactions` Drizzle table definition cleanly into `src/modules/transactions/db.ts`.
+- Decomposed all five screens into controller hooks, reusable row/header components, and sheets (every screen `<= 296` lines).
+- Replaced direct `LedgerScreen` backup reminder and duplicate Capture settings sheet with `<RegistryBannerSlot slot="ledger.top" />` and `<ConfirmSheet />`; removed banned `FadeIn`/`LinearTransition` animations from `TransactionDetailScreen`.
 
 ## Linked Decisions, Features & Sessions
-- Decisions: [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]], [[decisions/ADR-0004-phase7-rollover-attachments-and-native-restore]], [[decisions/ADR-0005-phase8-fts5-tags-backup-contributors]], [[decisions/ADR-0006-phase9-splits-importer-currency]]
+- Decisions: [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]], [[decisions/ADR-0004-phase7-rollover-attachments-and-native-restore]], [[decisions/ADR-0005-phase8-fts5-tags-backup-contributors]], [[decisions/ADR-0006-phase9-splits-importer-currency]], [[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]
 - Features: [[features/phase-7-reliability-and-undo]], [[features/phase-8-search-tags-and-insights]], [[features/phase-9-splits-importer-and-currency]]
-- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]], [[sessions/2026-11-27-phase-8-implementation]], [[sessions/2026-11-27-phase-9-implementation]]
+- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]], [[sessions/2026-11-27-phase-8-implementation]], [[sessions/2026-11-27-phase-9-implementation]], [[sessions/2026-11-28-phase7-followups-and-scalability-completion]]

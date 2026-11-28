@@ -109,4 +109,5 @@ export interface ImportDryRunSummary {
   activeTransactions: number;
   totalIncomeMinor: number;
   totalExpenseMinor: number;
+  bundledAttachmentCount?: number;
 }

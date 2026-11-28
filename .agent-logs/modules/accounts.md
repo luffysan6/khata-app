@@ -8,8 +8,10 @@ tags:
 related:
   - "[[Home]]"
   - "[[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]]"
+  - "[[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]"
   - "[[sessions/2026-11-27-roadmap-scalability-and-logging-setup]]"
   - "[[sessions/2026-11-27-phase-7-implementation]]"
+  - "[[sessions/2026-11-28-phase7-followups-and-scalability-completion]]"
 ---
 
 # Module: `accounts`
@@ -17,22 +19,17 @@ related:
 > Back to [[Home]]
 
 ## Purpose
-Manages user accounts (`cash`, `bank`, `upi`, `card`), opening balances, archive/unarchive state, and SQL-computed account balances derived from transactions & transfers.
+Manages user accounts (`cash`, `bank`, `upi`, `card`), opening balances, archive/unarchive state, SQL-computed account balances derived from transactions & transfers, and declarative default seeding (`seedAccountsIfEmpty`).
 
 ## Key Files
-- `src/modules/accounts/index.ts`
-- `src/modules/accounts/manifest.ts`
-- `src/modules/accounts/repo.ts` (`getAccountNetDeltasByAccountId`)
-- `src/modules/accounts/service.ts`
-- `src/modules/accounts/balance.ts`
-- `src/modules/accounts/schema.ts`
-- `src/modules/accounts/ui/AccountsScreen.tsx` (608 lines)
+- `src/modules/accounts/{db,index,manifest,repo,service,balance,schema}.ts`
+- `src/modules/accounts/ui/AccountsScreen.tsx` (276 lines), `components/AccountListRow.tsx`, `sheets/AccountFormSheet.tsx`
 
 ## Known Scalability & Quality Notes
-- Fixed full-table JS scan in Phase 7: `getAccountNetDeltasByAccountId()` now aggregates inflows, outflows, and transfers directly in SQLite (`GROUP BY`).
-- `AccountsScreen.tsx` (608 lines) mixes list rows and add/edit sheets in one file; target decomposition into `ui/components/` and `ui/sheets/`.
+- Fixed full-table JS scan in Phase 7: `getAccountNetDeltasByAccountId()` aggregates inflows, outflows, and transfers in SQLite (`GROUP BY`).
+- Moved `accounts` Drizzle table into `src/modules/accounts/db.ts`, registered `seedAccountsIfEmpty` on `accountsModuleManifest`, and decomposed `AccountsScreen.tsx` cleanly into `AccountListRow` & `AccountFormSheet` using shared `<FloatingAddButton />` and `recordDiagnostic` error reporting.
 
 ## Linked Decisions, Features & Sessions
-- Decisions: [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]]
+- Decisions: [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]], [[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]
 - Features: [[features/phase-7-reliability-and-undo]], [[features/phase-9-splits-importer-and-currency]]
-- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]]
+- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]], [[sessions/2026-11-28-phase7-followups-and-scalability-completion]]

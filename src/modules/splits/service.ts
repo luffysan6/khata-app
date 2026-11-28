@@ -69,11 +69,11 @@ export const splitsBackupContributors: BackupTableContributor[] = [
     exportRows: () => listAllTransactionSplitsForBackup(),
     validateRows: (rows, coreIds) =>
       validateTransactionSplitBackupRows(rows, coreIds.transactionIds, coreIds.categoryIds),
-    clearRows: async (tx) => {
-      await (tx as DbTx).delete(transactionSplits);
+    clearRows: (tx) => {
+      (tx as DbTx).delete(transactionSplits).run();
     },
-    restoreRows: async (tx, rows) => {
-      await (tx as DbTx).insert(transactionSplits).values(rows as TransactionSplitRow[]);
+    restoreRows: (tx, rows) => {
+      (tx as DbTx).insert(transactionSplits).values(rows as TransactionSplitRow[]).run();
     },
   },
 ];

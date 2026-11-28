@@ -2,12 +2,16 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAppTheme } from '@/core';
+import { moduleRegistry, useAppTheme } from '@/core';
+import { registerModules } from '@/modules';
 import { AppLockGate } from '@/modules/settings';
 
 export default function TabsLayout() {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
+
+  registerModules();
+  const tabs = moduleRegistry.getTabs();
 
   const resolveIconColor = (color: unknown): string =>
     typeof color === 'string' ? color : theme.colors.ink.muted;
@@ -34,46 +38,22 @@ export default function TabsLayout() {
           },
         }}
       >
-        <Tabs.Screen
-          name="ledger"
-          options={{
-            title: 'Ledger',
-            tabBarIcon: ({ color, size }) => (
-              <MaterialIcons name="receipt-long" size={size} color={resolveIconColor(color)} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="budgets"
-          options={{
-            title: 'Budgets',
-            tabBarIcon: ({ color, size }) => (
-              <MaterialIcons name="donut-large" size={size} color={resolveIconColor(color)} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="accounts"
-          options={{
-            title: 'Accounts',
-            tabBarIcon: ({ color, size }) => (
-              <MaterialIcons
-                name="account-balance-wallet"
-                size={size}
-                color={resolveIconColor(color)}
-              />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="more"
-          options={{
-            title: 'More',
-            tabBarIcon: ({ color, size }) => (
-              <MaterialIcons name="more-horiz" size={size} color={resolveIconColor(color)} />
-            ),
-          }}
-        />
+        {tabs.map((tab) => (
+          <Tabs.Screen
+            key={tab.id}
+            name={tab.id}
+            options={{
+              title: tab.label,
+              tabBarIcon: ({ color, size }) => (
+                <MaterialIcons
+                  name={tab.icon as never}
+                  size={size}
+                  color={resolveIconColor(color)}
+                />
+              ),
+            }}
+          />
+        ))}
       </Tabs>
     </AppLockGate>
   );

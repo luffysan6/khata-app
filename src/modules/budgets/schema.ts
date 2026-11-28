@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export { budgets, type BudgetRow } from '@/core/db/schema';
+export { budgets, type BudgetRow } from './db';
 
 export const upsertBudgetInputSchema = z.object({
   categoryId: z.string().min(1, 'Category is required'),

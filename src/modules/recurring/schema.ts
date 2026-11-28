@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export { recurringRules, type RecurringRuleRow } from '@/core/db/schema';
+export { recurringRules, type RecurringRuleRow } from './db';
 import { transactionTypeSchema, type TransactionType } from '@/modules/transactions';
 
 export const recurringIntervalSchema = z.enum(['weekly', 'monthly', 'yearly']);

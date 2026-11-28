@@ -87,46 +87,46 @@ export async function restoreBackupTransactionally(
   payload: BackupPayload,
   contributors: readonly BackupTableContributor[] = []
 ): Promise<void> {
-  await db.transaction(async (tx) => {
+  db.transaction((tx) => {
     for (const contributor of [...contributors].reverse()) {
-      await contributor.clearRows(tx);
+      contributor.clearRows(tx);
     }
 
-    await tx.delete(transactions);
-    await tx.delete(budgets);
-    await tx.delete(recurringRules);
-    await tx.delete(keywordRules);
-    await tx.delete(settings);
-    await tx.delete(categories);
-    await tx.delete(accounts);
+    tx.delete(transactions).run();
+    tx.delete(budgets).run();
+    tx.delete(recurringRules).run();
+    tx.delete(keywordRules).run();
+    tx.delete(settings).run();
+    tx.delete(categories).run();
+    tx.delete(accounts).run();
 
     if (payload.accounts.length > 0) {
-      await tx.insert(accounts).values(payload.accounts);
+      tx.insert(accounts).values(payload.accounts).run();
     }
     if (payload.categories.length > 0) {
-      await tx.insert(categories).values(payload.categories);
+      tx.insert(categories).values(payload.categories).run();
     }
     if (payload.transactions.length > 0) {
-      await tx.insert(transactions).values(payload.transactions);
+      tx.insert(transactions).values(payload.transactions).run();
     }
     if (payload.budgets.length > 0) {
-      await tx.insert(budgets).values(payload.budgets);
+      tx.insert(budgets).values(payload.budgets).run();
     }
     if (payload.recurringRules.length > 0) {
-      await tx.insert(recurringRules).values(payload.recurringRules);
+      tx.insert(recurringRules).values(payload.recurringRules).run();
     }
     if (payload.keywordRules.length > 0) {
-      await tx.insert(keywordRules).values(payload.keywordRules);
+      tx.insert(keywordRules).values(payload.keywordRules).run();
     }
     if (payload.settings.length > 0) {
-      await tx.insert(settings).values(payload.settings);
+      tx.insert(settings).values(payload.settings).run();
     }
 
     const extraTables = payload.moduleTables ?? {};
     for (const contributor of contributors) {
       const rows = extraTables[contributor.key];
       if (rows && rows.length > 0) {
-        await contributor.restoreRows(tx, rows);
+        contributor.restoreRows(tx, rows);
       }
     }
   });

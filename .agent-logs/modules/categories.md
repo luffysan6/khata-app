@@ -7,7 +7,9 @@ tags:
   - categories
 related:
   - "[[Home]]"
+  - "[[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]"
   - "[[sessions/2026-11-27-roadmap-scalability-and-logging-setup]]"
+  - "[[sessions/2026-11-28-phase7-followups-and-scalability-completion]]"
 ---
 
 # Module: `categories`
@@ -15,20 +17,16 @@ related:
 > Back to [[Home]]
 
 ## Purpose
-Manages expense and income categories (name, muted hue dot color, icon, sort order, archive state) and provides most-used-first sorting (`listCategoriesMostUsedFirst`) for Capture.
+Manages expense and income categories (name, muted hue dot color, icon, sort order, archive state), provides most-used-first sorting (`listCategoriesMostUsedFirst`), and registers default category seeding (`seedCategoriesIfEmpty`) via `categoriesModuleManifest`.
 
 ## Key Files
-- `src/modules/categories/index.ts`
-- `src/modules/categories/manifest.ts`
-- `src/modules/categories/repo.ts`
-- `src/modules/categories/service.ts`
-- `src/modules/categories/schema.ts`
-- `src/modules/categories/ui/CategoriesScreen.tsx` (386+ lines)
+- `src/modules/categories/{db,index,manifest,repo,service,schema}.ts`
+- `src/modules/categories/ui/CategoriesScreen.tsx` (222 lines), `components/CategoryRowItem.tsx`, `sheets/CategoryFormSheet.tsx`
 
 ## Known Scalability & Quality Notes
-- `listCategoriesMostUsedFirst()` aggregates usage counts across all transaction history on every Capture context load; fine short-term with a partial index on `(category_id) WHERE deleted_at IS NULL`, or can use a recent 90-day window as history grows.
-- `CategoriesScreen.tsx` can extract its add/edit modal into `ui/sheets/`.
+- Moved `categories` Drizzle table definition cleanly into `src/modules/categories/db.ts`.
+- Decomposed `CategoriesScreen.tsx` using `CategoryRowItem`, `CategoryFormSheet`, `<ColorSwatchGrid />`, `<FloatingAddButton />`, and `recordDiagnostic` error reporting.
 
 ## Linked Decisions, Features & Sessions
-- Decisions: [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]]
-- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]]
+- Decisions: [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]], [[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]
+- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-28-phase7-followups-and-scalability-completion]]

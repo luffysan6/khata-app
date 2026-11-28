@@ -10,9 +10,11 @@ related:
   - "[[Home]]"
   - "[[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]]"
   - "[[decisions/ADR-0004-phase7-rollover-attachments-and-native-restore]]"
+  - "[[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]"
   - "[[features/phase-7-reliability-and-undo]]"
   - "[[sessions/2026-11-27-roadmap-scalability-and-logging-setup]]"
   - "[[sessions/2026-11-27-phase-7-implementation]]"
+  - "[[sessions/2026-11-28-phase7-followups-and-scalability-completion]]"
 ---
 
 # Module: `notification`
@@ -23,22 +25,16 @@ related:
 Persistent silent quick-capture Android notification (`expo-notifications` + `expo-task-manager` + `plugins/withBootNotificationReceiver.js`) supporting inline `Expense`/`Income` reply actions, `Details` deep link, live today/month + configurable at-risk budget summary, lock-screen visibility preference, native 3s feedback restore, and boot re-posting.
 
 ## Key Files
-- `src/modules/notification/index.ts`
-- `src/modules/notification/manifest.ts`
+- `src/modules/notification/index.ts`, `manifest.ts` (contributes `NotificationPermissionBanner` to `capture.top`, `onAppReady`, `onForegroundResume`, `onNotificationResponse`, `onEvent`)
 - `src/modules/notification/background.ts`
-- `src/modules/notification/service.ts` (`scheduleNativeFeedbackRestore`)
-- `src/modules/notification/repo.ts` (SQL conditional-sum `getTodayAndMonthExpenseTotals`)
-- `src/modules/notification/summary.ts`
-- `src/modules/notification/constants.ts`
-- `src/modules/notification/ui/NotificationPermissionBanner.tsx`
-- `plugins/withBootNotificationReceiver.js`
+- `src/modules/notification/service.ts` (`scheduleNativeFeedbackRestore`, uses `@/core` `isAndroid`/`isWeb`)
+- `src/modules/notification/repo.ts`, `summary.ts`, `constants.ts`, `ui/NotificationPermissionBanner.tsx`, `plugins/withBootNotificationReceiver.js`
 
 ## Known Scalability & Quality Notes
-- Fixed in Phase 7: replaced background `setTimeout` feedback restore with native `TIME_INTERVAL` scheduling on `ONGOING_NOTIFICATION_ID`, and aggregated today/month totals in SQL.
-- `NotificationPermissionBanner` is still directly imported by [[modules/capture|capture]]'s `CaptureScreen.tsx`; decouple via `ModuleRegistry` UI slot in future refactor.
+- Fixed in Phase 7 & follow-up: replaced background `setTimeout` feedback restore with native `TIME_INTERVAL` scheduling, switched platform checks to `@/core`, and decoupled banner & app lifecycle wiring via `notificationModuleManifest` (`ADR-0008`).
 - Android 14 dismissal behavior, `TIME_INTERVAL` exactness, & `LedgerBootReceiver` behavior should be verified on real Moto G54 hardware.
 
 ## Linked Decisions, Features & Sessions
-- Decisions: [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]], [[decisions/ADR-0004-phase7-rollover-attachments-and-native-restore]]
+- Decisions: [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]], [[decisions/ADR-0004-phase7-rollover-attachments-and-native-restore]], [[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]
 - Features: [[features/phase-7-reliability-and-undo]]
-- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]]
+- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]], [[sessions/2026-11-28-phase7-followups-and-scalability-completion]]

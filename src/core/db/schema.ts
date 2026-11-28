@@ -1,14 +1,12 @@
-import {
-  accounts,
-  budgets,
-  categories,
-  keywordRules,
-  recurringRules,
-  settings,
-  transactions,
-} from './base-tables';
+import { accounts } from '@/modules/accounts/db';
+import { budgets } from '@/modules/budgets/db';
+import { categories } from '@/modules/categories/db';
+import { keywordRules } from '@/modules/parser/db';
+import { recurringRules } from '@/modules/recurring/db';
+import { settings } from '@/modules/settings/db';
 import { transactionSplits } from '@/modules/splits/db';
 import { tags, transactionTags } from '@/modules/tags/db';
+import { transactions } from '@/modules/transactions/db';
 
 export {
   accounts,
@@ -36,27 +34,12 @@ export const schema = {
   transactionSplits,
 };
 
-export type AccountRow = typeof accounts.$inferSelect;
-export type NewAccountRow = typeof accounts.$inferInsert;
-export type CategoryRow = typeof categories.$inferSelect;
-export type NewCategoryRow = typeof categories.$inferInsert;
-export type TransactionRow = typeof transactions.$inferSelect;
-export type NewTransactionRow = typeof transactions.$inferInsert;
-export type BudgetRow = typeof budgets.$inferSelect;
-export type NewBudgetRow = typeof budgets.$inferInsert;
-export type RecurringRuleRow = typeof recurringRules.$inferSelect;
-export type NewRecurringRuleRow = typeof recurringRules.$inferInsert;
-export type KeywordRuleRow = typeof keywordRules.$inferSelect;
-export type NewKeywordRuleRow = typeof keywordRules.$inferInsert;
-export type SettingRow = typeof settings.$inferSelect;
-export type NewSettingRow = typeof settings.$inferInsert;
-export type {
-  NewTransactionSplitRow,
-  TransactionSplitRow,
-} from '@/modules/splits/db';
-export type {
-  NewTagRow,
-  NewTransactionTagRow,
-  TagRow,
-  TransactionTagRow,
-} from '@/modules/tags/db';
+export type { AccountRow, NewAccountRow } from '@/modules/accounts/db';
+export type { BudgetRow, NewBudgetRow } from '@/modules/budgets/db';
+export type { CategoryRow, NewCategoryRow } from '@/modules/categories/db';
+export type { KeywordRuleRow, NewKeywordRuleRow } from '@/modules/parser/db';
+export type { NewRecurringRuleRow, RecurringRuleRow } from '@/modules/recurring/db';
+export type { NewSettingRow, SettingRow } from '@/modules/settings/db';
+export type { NewTransactionSplitRow, TransactionSplitRow } from '@/modules/splits/db';
+export type { NewTagRow, NewTransactionTagRow, TagRow, TransactionTagRow } from '@/modules/tags/db';
+export type { NewTransactionRow, TransactionRow } from '@/modules/transactions/db';

@@ -1,17 +1,10 @@
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { memo, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  BottomSheetModal,
-  ScreenHeader,
-  formatDayHeader,
-  formatMoney,
-  recordDiagnostic,
-  useAppTheme,
-} from '@/core';
+import { ConfirmSheet, ScreenHeader, recordDiagnostic, useAppTheme } from '@/core';
 import type { DeletedTransactionItem } from '../schema';
 import {
   getRecentlyDeletedTransactions,
@@ -19,113 +12,7 @@ import {
   purgeTransaction,
   restoreTransaction,
 } from '../service';
-
-const DeletedRow = memo(function DeletedRow({
-  item,
-  onRestore,
-  onPurge,
-}: {
-  item: DeletedTransactionItem;
-  onRestore: (id: string) => void;
-  onPurge: (item: DeletedTransactionItem) => void;
-}) {
-  const theme = useAppTheme();
-
-  const title =
-    item.type === 'transfer'
-      ? `${item.accountName} to ${item.toAccountName ?? 'Account'}`
-      : (item.categoryName ?? 'Uncategorized');
-
-  const dotColor =
-    item.type === 'transfer'
-      ? theme.colors.ink.muted
-      : (item.categoryColor ?? theme.colors.ink.muted);
-
-  const amountColor =
-    item.type === 'income'
-      ? theme.colors.money.income
-      : item.type === 'transfer'
-        ? theme.colors.ink.secondary
-        : theme.colors.money.expense;
-
-  const meta = `Deleted ${formatDayHeader(item.deletedAt)} · ${item.accountName}`;
-
-  return (
-    <View
-      style={[
-        styles.row,
-        {
-          paddingHorizontal: theme.spacing.lg,
-          paddingVertical: theme.spacing.md,
-          backgroundColor: theme.colors.bg.surface,
-          borderBottomWidth: theme.touch.hairline,
-          borderBottomColor: theme.colors.border.hairline,
-          gap: theme.spacing.sm,
-        },
-      ]}
-    >
-      <View style={styles.rowTop}>
-        <View style={[styles.dot, { backgroundColor: dotColor }]} />
-        <View style={styles.rowMiddle}>
-          <Text
-            numberOfLines={1}
-            ellipsizeMode="tail"
-            style={[theme.typography.bodyMedium, { color: theme.colors.ink.primary }]}
-          >
-            {title}
-          </Text>
-          {item.note ? (
-            <Text
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={[theme.typography.body, { color: theme.colors.ink.secondary }]}
-            >
-              {item.note}
-            </Text>
-          ) : null}
-          <Text
-            numberOfLines={1}
-            style={[theme.typography.meta, { color: theme.colors.ink.muted, marginTop: theme.spacing.xs }]}
-          >
-            {meta}
-          </Text>
-        </View>
-        <Text
-          style={[
-            theme.typography.bodyMedium,
-            theme.typography.amountTabular,
-            { color: amountColor, textAlign: 'right' },
-          ]}
-        >
-          {formatMoney(item.amountMinor, { showSign: item.type === 'income' })}
-        </Text>
-      </View>
-
-      <View style={[styles.rowActions, { gap: theme.spacing.md }]}>
-        <Pressable
-          accessibilityRole="button"
-          android_ripple={{ color: theme.colors.ripple }}
-          onPress={() => onPurge(item)}
-          style={[styles.actionBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
-        >
-          <Text style={[theme.typography.metaMedium, { color: theme.colors.money.danger }]}>
-            Delete forever
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          android_ripple={{ color: theme.colors.ripple }}
-          onPress={() => onRestore(item.id)}
-          style={[styles.actionBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
-        >
-          <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-            Restore
-          </Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-});
+import { DeletedTransactionRow } from './components/DeletedTransactionRow';
 
 export function RecentlyDeletedScreen() {
   const theme = useAppTheme();
@@ -230,7 +117,7 @@ export function RecentlyDeletedScreen() {
           data={items}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <DeletedRow
+            <DeletedTransactionRow
               item={item}
               onRestore={handleRestore}
               onPurge={(entry) => setConfirmTarget(entry)}
@@ -255,82 +142,26 @@ export function RecentlyDeletedScreen() {
         />
       </View>
 
-      <BottomSheetModal visible={confirmTarget !== null} onClose={() => setConfirmTarget(null)}>
-        <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
-          <Text style={[theme.typography.title, { color: theme.colors.ink.primary }]}>
-            {confirmTarget === 'all' ? 'Empty recently deleted?' : 'Delete forever?'}
-          </Text>
-          <Text style={[theme.typography.body, { color: theme.colors.ink.secondary }]}>
-            {confirmTarget === 'all'
-              ? 'All deleted entries and their attached receipts will be removed permanently.'
-              : 'This entry and any attached receipt photo will be removed permanently.'}
-          </Text>
-          <View style={[styles.confirmActions, { gap: theme.spacing.md }]}>
-            <Pressable
-              accessibilityRole="button"
-              android_ripple={{ color: theme.colors.ripple }}
-              onPress={() => setConfirmTarget(null)}
-              style={[styles.actionBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.md }]}
-            >
-              <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.secondary }]}>
-                Cancel
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              android_ripple={{ color: theme.colors.ripple }}
-              onPress={handleConfirmPurge}
-              disabled={busy}
-              style={[styles.actionBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.md }]}
-            >
-              <Text style={[theme.typography.bodyMedium, { color: theme.colors.money.danger }]}>
-                {busy ? 'Deleting' : 'Delete forever'}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </BottomSheetModal>
+      <ConfirmSheet
+        visible={confirmTarget !== null}
+        title={confirmTarget === 'all' ? 'Empty recently deleted?' : 'Delete forever?'}
+        message={
+          confirmTarget === 'all'
+            ? 'All deleted entries and their attached receipts will be removed permanently.'
+            : 'This entry and any attached receipt photo will be removed permanently.'
+        }
+        confirmLabel={busy ? 'Deleting' : 'Delete forever'}
+        busy={busy}
+        onCancel={() => setConfirmTarget(null)}
+        onConfirm={handleConfirmPurge}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  listWrap: {
-    flex: 1,
-  },
-  row: {
-    justifyContent: 'center',
-  },
-  rowTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  rowMiddle: {
-    flex: 1,
-  },
-  rowActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-  },
-  actionBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  empty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-  },
+  container: { flex: 1 },
+  listWrap: { flex: 1 },
+  actionBtn: { alignItems: 'center', justifyContent: 'center' },
+  empty: { alignItems: 'center', justifyContent: 'center' },
 });

@@ -113,15 +113,17 @@ export async function updateTagRow(id: string, patch: Partial<NewTagRow>): Promi
 }
 
 export async function softDeleteTagRow(id: string, ts: number): Promise<void> {
-  await db.transaction(async (tx) => {
-    await tx
+  db.transaction((tx) => {
+    tx
       .update(tags)
       .set({ deletedAt: ts, updatedAt: ts })
-      .where(and(eq(tags.id, id), isNull(tags.deletedAt)));
-    await tx
+      .where(and(eq(tags.id, id), isNull(tags.deletedAt)))
+      .run();
+    tx
       .update(transactionTags)
       .set({ deletedAt: ts, updatedAt: ts })
-      .where(and(eq(transactionTags.tagId, id), isNull(transactionTags.deletedAt)));
+      .where(and(eq(transactionTags.tagId, id), isNull(transactionTags.deletedAt)))
+      .run();
   });
 }
 
@@ -200,22 +202,25 @@ export async function replaceTransactionTags(
   const uniqueIds = Array.from(new Set(tagIds.filter((id) => id.length > 0)));
   const ts = nowMs();
 
-  await db.transaction(async (tx) => {
-    await tx
+  db.transaction((tx) => {
+    tx
       .delete(transactionTags)
-      .where(eq(transactionTags.transactionId, transactionId));
+      .where(eq(transactionTags.transactionId, transactionId))
+      .run();
 
     if (uniqueIds.length > 0) {
-      await tx.insert(transactionTags).values(
-        uniqueIds.map((tagId) => ({
-          id: createId(ts),
-          transactionId,
-          tagId,
-          createdAt: ts,
-          updatedAt: ts,
-          deletedAt: null,
-        }))
-      );
+      tx.insert(transactionTags)
+        .values(
+          uniqueIds.map((tagId) => ({
+            id: createId(ts),
+            transactionId,
+            tagId,
+            createdAt: ts,
+            updatedAt: ts,
+            deletedAt: null,
+          }))
+        )
+        .run();
     }
   });
 }

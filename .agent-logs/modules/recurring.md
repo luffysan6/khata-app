@@ -8,8 +8,10 @@ tags:
 related:
   - "[[Home]]"
   - "[[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]]"
+  - "[[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]"
   - "[[sessions/2026-11-27-roadmap-scalability-and-logging-setup]]"
   - "[[sessions/2026-11-27-phase-7-implementation]]"
+  - "[[sessions/2026-11-28-phase7-followups-and-scalability-completion]]"
 ---
 
 # Module: `recurring`
@@ -20,19 +22,14 @@ related:
 Manages weekly/monthly/yearly recurring templates (`auto_post` or `remind_only`), serialized catch-up materialization (`maxOccurrences = 12`), undoable rule deletion (`restoreRecurringRule`), due reminder actions (`record` / `skip`), and scheduled local reminder notifications.
 
 ## Key Files
-- `src/modules/recurring/index.ts`
-- `src/modules/recurring/manifest.ts`
-- `src/modules/recurring/service.ts`
-- `src/modules/recurring/repo.ts`
-- `src/modules/recurring/schedule.ts`
-- `src/modules/recurring/reminders.ts`
-- `src/modules/recurring/schema.ts`
-- `src/modules/recurring/ui/RecurringScreen.tsx`
+- `src/modules/recurring/{db,index,manifest,service,repo,schedule,reminders,schema}.ts`
+- `src/modules/recurring/hooks/useRecurringController.ts`
+- `src/modules/recurring/ui/RecurringScreen.tsx` (109 lines), `components/{RecurringRuleRow,DueRemindersSection}.tsx`, `sheets/RecurringRuleFormSheet.tsx`
 
 ## Known Scalability & Quality Notes
-- Fixed in Phase 7: `transactions_active_recurring_idx` partial index now accelerates `hasRecurringOccurrence()`, foreground resume calls in `src/app/_layout.tsx` are throttled (`15s` cooldown), and deleting a rule shows `UndoBanner`.
-- `RecurringScreen.tsx` (~830 lines) should still be decomposed into list rows and rule editor sheets.
+- Moved `recurringRules` Drizzle table into `src/modules/recurring/db.ts`; switched `reminders.ts` platform check to `@/core` `isWeb`.
+- Wired foreground materialization through `recurringModuleManifest.onForegroundResume` and decomposed `RecurringScreen.tsx` (109 lines) via `useRecurringController`, `RecurringRuleRow`, `DueRemindersSection`, and `RecurringRuleFormSheet`, replacing `.catch(() => undefined)` with `recordDiagnostic`.
 
 ## Linked Decisions, Features & Sessions
-- Decisions: [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]]
-- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]]
+- Decisions: [[decisions/ADR-0003-sql-aggregation-and-modular-boundaries]], [[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]
+- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]], [[sessions/2026-11-28-phase7-followups-and-scalability-completion]]

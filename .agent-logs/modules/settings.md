@@ -9,9 +9,11 @@ tags:
 related:
   - "[[Home]]"
   - "[[decisions/ADR-0006-phase9-splits-importer-currency]]"
+  - "[[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]"
   - "[[sessions/2026-11-27-roadmap-scalability-and-logging-setup]]"
   - "[[sessions/2026-11-27-phase-7-implementation]]"
   - "[[sessions/2026-11-27-phase-9-implementation]]"
+  - "[[sessions/2026-11-28-phase7-followups-and-scalability-completion]]"
 ---
 
 # Module: `settings`
@@ -19,24 +21,18 @@ related:
 > Back to [[Home]]
 
 ## Purpose
-Stores typed app preferences in SQLite `settings` table (`stayOpenAfterSave`, `themePreference`, `appLockEnabled`, `lastExportedAt`, `backupReminderSnoozedAt`, `disabledIntentWords`, `notificationPromptDismissed`, `notificationLockscreenVisible`, `notificationShowBudget`, `lastAccountByType`, `app.currency`), renders `MoreScreen` via `moduleRegistry.getSettingsSections()`, configures currency & number grouping (`CurrencyPickerSheet`), and enforces optional biometric/PIN `AppLockGate` over `(tabs)` while keeping `/capture` unlocked.
+Stores typed app preferences in SQLite `settings` table (`db.ts`), renders `MoreScreen` via `moduleRegistry.getSettingsSections()`, configures currency & number grouping (`CurrencyPickerSheet`), and enforces optional biometric/PIN `AppLockGate` over `(tabs)` while keeping `/capture` unlocked.
 
 ## Key Files
-- `src/modules/settings/index.ts`
-- `src/modules/settings/manifest.ts`
-- `src/modules/settings/schema.ts`
-- `src/modules/settings/repo.ts`
-- `src/modules/settings/service.ts`
-- `src/modules/settings/app-lock.ts`
-- `src/modules/settings/ui/AppLockGate.tsx`
-- `src/modules/settings/ui/CurrencyPickerSheet.tsx`
-- `src/modules/settings/ui/MoreScreen.tsx`
+- `src/modules/settings/{db,index,manifest,schema,repo,service,app-lock}.ts`
+- `src/modules/settings/hooks/useMoreController.ts`
+- `src/modules/settings/ui/{AppLockGate,CurrencyPickerSheet,MoreScreen}.tsx` (247 lines) & `components/MoreCaptureSection.tsx`
 
 ## Known Scalability & Quality Notes
-- Added notification privacy & budget toggles plus `LAST_ACCOUNT_BY_TYPE` in Phase 7, and configurable `CurrencyConfig` (`app.currency`) + `CurrencyPickerSheet` in Phase 9; `MoreScreen` surfaces diagnostic errors instead of silent catches.
-- "Stay open after save" and "Re-post quick notification" controls in `MoreScreen.tsx` remain duplicated in `LedgerScreen.tsx`'s Capture Options bottom sheet.
+- Moved `settings` Drizzle table into `src/modules/settings/db.ts`.
+- Decomposed `MoreScreen.tsx` cleanly via `useMoreController` & `MoreCaptureSection`, and removed the duplicate inline Capture settings sheet from `LedgerScreen.tsx` so Capture/Notification preferences live cleanly in one canonical screen.
 
 ## Linked Decisions, Features & Sessions
-- Decisions: [[decisions/ADR-0006-phase9-splits-importer-currency]]
+- Decisions: [[decisions/ADR-0006-phase9-splits-importer-currency]], [[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]
 - Features: [[features/phase-7-reliability-and-undo]], [[features/phase-9-splits-importer-and-currency]]
-- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]], [[sessions/2026-11-27-phase-9-implementation]]
+- Sessions: [[sessions/2026-11-27-roadmap-scalability-and-logging-setup]], [[sessions/2026-11-27-phase-7-implementation]], [[sessions/2026-11-27-phase-9-implementation]], [[sessions/2026-11-28-phase7-followups-and-scalability-completion]]

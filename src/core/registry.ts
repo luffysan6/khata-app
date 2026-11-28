@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { AppEventHandler, AppEventMap, AppEventName, EventBus, eventBus } from './event-bus';
 
 export interface ModuleRouteDefinition {
@@ -21,6 +22,39 @@ export interface ModuleSettingsSection {
   order: number;
 }
 
+export type ModuleBannerSlot = 'capture.top' | 'ledger.top';
+
+export interface ModuleBannerContributor {
+  id: string;
+  slot: ModuleBannerSlot;
+  order: number;
+  render: () => ReactNode;
+}
+
+export interface ModuleQuickAction {
+  id: string;
+  title: string;
+  icon: string;
+  route: string;
+  params?: Record<string, string>;
+  order: number;
+}
+
+export interface ForegroundResumeContext {
+  elapsedMs: number;
+  cold: boolean;
+  refreshDue: boolean;
+  navigate: (route: string) => void;
+}
+
+export interface NotificationResponseLike {
+  actionIdentifier: string;
+  userText?: string;
+  data?: Record<string, unknown>;
+}
+
+export type SeedContributor = (db: unknown) => Promise<void> | void;
+
 export type NotificationSummaryContributor = () => Promise<string | null> | string | null;
 
 export interface ParserRuleContributor {
@@ -36,8 +70,8 @@ export interface BackupTableContributor {
     rows: unknown[],
     coreIds: { accountIds: ReadonlySet<string>; categoryIds: ReadonlySet<string>; transactionIds: ReadonlySet<string> }
   ) => { ok: true; data: unknown[] } | { ok: false; error: string };
-  clearRows: (tx: unknown) => Promise<void>;
-  restoreRows: (tx: unknown, rows: unknown[]) => Promise<void>;
+  clearRows: (tx: unknown) => void | Promise<void>;
+  restoreRows: (tx: unknown, rows: unknown[]) => void | Promise<void>;
 }
 
 export interface ModuleManifest {
@@ -46,6 +80,15 @@ export interface ModuleManifest {
   routes?: ModuleRouteDefinition[];
   tabs?: ModuleTabDefinition[];
   settingsSections?: ModuleSettingsSection[];
+  bannerContributors?: ModuleBannerContributor[];
+  quickActions?: ModuleQuickAction[];
+  onAppReady?: () => Promise<void> | void;
+  onForegroundResume?: (ctx: ForegroundResumeContext) => Promise<void> | void;
+  onNotificationResponse?: (
+    response: NotificationResponseLike,
+    navigate: (route: string) => void
+  ) => Promise<boolean> | boolean;
+  seed?: SeedContributor;
   onEvent?: Partial<{ [K in AppEventName]: AppEventHandler<K> }>;
   notificationSummaryContributor?: NotificationSummaryContributor;
   backupTables?: BackupTableContributor[];
@@ -53,8 +96,8 @@ export interface ModuleManifest {
 }
 
 /**
- * Central registry where feature modules register routes, tabs, settings, backup tables, and event handlers.
- * Adding or removing a module requires only registering or removing it in one place.
+ * Central registry where feature modules register routes, tabs, banners, lifecycle hooks,
+ * backup tables, parser rules, seeds, and event handlers.
  */
 export class ModuleRegistry {
   private modules = new Map<string, ModuleManifest>();
@@ -86,6 +129,19 @@ export class ModuleRegistry {
       .sort((a, b) => a.order - b.order);
   }
 
+  getBannerContributors(slot: ModuleBannerSlot): ModuleBannerContributor[] {
+    return this.getAll()
+      .flatMap((mod) => mod.bannerContributors ?? [])
+      .filter((item) => item.slot === slot)
+      .sort((a, b) => a.order - b.order);
+  }
+
+  getQuickActions(): ModuleQuickAction[] {
+    return this.getAll()
+      .flatMap((mod) => mod.quickActions ?? [])
+      .sort((a, b) => a.order - b.order);
+  }
+
   getNotificationSummaryContributors(): NotificationSummaryContributor[] {
     return this.getAll()
       .map((mod) => mod.notificationSummaryContributor)
@@ -100,6 +156,59 @@ export class ModuleRegistry {
 
   getParserRuleContributors(): ParserRuleContributor[] {
     return this.getAll().flatMap((mod) => mod.parserRules ?? []);
+  }
+
+  async runSeedContributors(db: unknown): Promise<void> {
+    for (const mod of this.modules.values()) {
+      if (mod.seed) {
+        await mod.seed(db);
+      }
+    }
+  }
+
+  async runAppReadyHooks(onError?: (moduleId: string, err: unknown) => void): Promise<void> {
+    for (const mod of this.modules.values()) {
+      if (!mod.onAppReady) {
+        continue;
+      }
+      try {
+        await mod.onAppReady();
+      } catch (err: unknown) {
+        onError?.(mod.id, err);
+      }
+    }
+  }
+
+  async runForegroundResumeHooks(
+    ctx: ForegroundResumeContext,
+    onError?: (moduleId: string, err: unknown) => void
+  ): Promise<void> {
+    for (const mod of this.modules.values()) {
+      if (!mod.onForegroundResume) {
+        continue;
+      }
+      try {
+        await mod.onForegroundResume(ctx);
+      } catch (err: unknown) {
+        onError?.(mod.id, err);
+      }
+    }
+  }
+
+  async dispatchNotificationResponse(
+    response: NotificationResponseLike,
+    navigate: (route: string) => void
+  ): Promise<boolean> {
+    for (const mod of this.modules.values()) {
+      if (!mod.onNotificationResponse) {
+        continue;
+      }
+      const handled = await mod.onNotificationResponse(response, navigate);
+      if (handled) {
+        return true;
+      }
+    }
+    return false;
   }
 
   wireEvents(bus: EventBus = eventBus): () => void {

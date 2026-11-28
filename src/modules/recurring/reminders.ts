@@ -1,14 +1,13 @@
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
 
-import { formatMoney } from '@/core';
+import { formatMoney, isAndroid, isWeb } from '@/core';
 import type { RecurringRuleListItem } from './schema';
 
 const REMINDER_CHANNEL_ID = 'ledger_recurring_reminders';
 const REMINDER_PREFIX = 'ledger-reminder:';
 
 async function ensureReminderChannel(): Promise<void> {
-  if (Platform.OS !== 'android') {
+  if (!isAndroid) {
     return;
   }
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
@@ -27,7 +26,7 @@ export async function syncRecurringReminderNotifications(
   rules: readonly RecurringRuleListItem[],
   referenceMs: number = Date.now()
 ): Promise<void> {
-  if (Platform.OS === 'web') {
+  if (isWeb) {
     return;
   }
 
@@ -73,7 +72,7 @@ export async function syncRecurringReminderNotifications(
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
           date: rule.nextDue,
-          channelId: Platform.OS === 'android' ? REMINDER_CHANNEL_ID : undefined,
+          channelId: isAndroid ? REMINDER_CHANNEL_ID : undefined,
         },
       });
     }

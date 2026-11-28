@@ -39,9 +39,9 @@ export async function insertImportedTransactionsBatch(
     return;
   }
 
-  await db.transaction(async (tx) => {
-    await tx.insert(transactions).values([...rows]);
+  db.transaction((tx) => {
+    tx.insert(transactions).values([...rows]).run();
   });
 
-  await refreshSearchIndex();
+  refreshSearchIndex();
 }

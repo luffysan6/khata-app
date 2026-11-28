@@ -1,4 +1,4 @@
-import { moduleRegistry } from '@/core';
+import { moduleRegistry, type ModuleManifest } from '@/core';
 import { accountsModuleManifest } from '@/modules/accounts';
 import { budgetsModuleManifest } from '@/modules/budgets';
 import { captureModuleManifest } from '@/modules/capture';
@@ -14,29 +14,32 @@ import { splitsModuleManifest } from '@/modules/splits';
 import { tagsModuleManifest } from '@/modules/tags';
 import { transactionsModuleManifest } from '@/modules/transactions';
 
-let registered = false;
+export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
+  settingsModuleManifest,
+  accountsModuleManifest,
+  categoriesModuleManifest,
+  transactionsModuleManifest,
+  budgetsModuleManifest,
+  recurringModuleManifest,
+  tagsModuleManifest,
+  splitsModuleManifest,
+  insightsModuleManifest,
+  exportModuleManifest,
+  importerModuleManifest,
+  parserModuleManifest,
+  notificationModuleManifest,
+  captureModuleManifest,
+];
 
 /**
- * Registers all active feature modules into the central ModuleRegistry.
- * Adding or removing a module takes one import + register call here.
+ * Registers all active feature modules into the central ModuleRegistry idempotently
+ * and wires their EventBus handlers.
  */
 export function registerModules(): () => void {
-  if (!registered) {
-    moduleRegistry.register(accountsModuleManifest);
-    moduleRegistry.register(categoriesModuleManifest);
-    moduleRegistry.register(transactionsModuleManifest);
-    moduleRegistry.register(budgetsModuleManifest);
-    moduleRegistry.register(recurringModuleManifest);
-    moduleRegistry.register(tagsModuleManifest);
-    moduleRegistry.register(splitsModuleManifest);
-    moduleRegistry.register(insightsModuleManifest);
-    moduleRegistry.register(exportModuleManifest);
-    moduleRegistry.register(importerModuleManifest);
-    moduleRegistry.register(captureModuleManifest);
-    moduleRegistry.register(parserModuleManifest);
-    moduleRegistry.register(notificationModuleManifest);
-    moduleRegistry.register(settingsModuleManifest);
-    registered = true;
+  for (const manifest of MODULE_MANIFESTS) {
+    if (!moduleRegistry.get(manifest.id)) {
+      moduleRegistry.register(manifest);
+    }
   }
   return moduleRegistry.wireEvents();
 }

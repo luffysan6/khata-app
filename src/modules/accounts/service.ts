@@ -1,4 +1,7 @@
-import { createId, eventBus, initializeDatabase, nowMs, sumMinor } from '@/core';
+import { count, isNull } from 'drizzle-orm';
+
+import { createId, eventBus, initializeDatabase, nowMs, sumMinor, type AppDatabase } from '@/core';
+import { accounts, type NewAccountRow } from './db';
 import {
   findAccountById,
   getAccountNetDeltasByAccountId,
@@ -14,6 +17,41 @@ import {
   type AccountWithBalance,
   type UpsertAccountInput,
 } from './schema';
+
+export const SEED_ACCOUNTS: ReadonlyArray<{
+  name: string;
+  type: 'cash' | 'bank' | 'upi' | 'card';
+  sort: number;
+}> = [
+  { name: 'Cash', type: 'cash', sort: 1 },
+  { name: 'UPI', type: 'upi', sort: 2 },
+];
+
+export async function seedAccountsIfEmpty(database: unknown): Promise<void> {
+  const db = database as AppDatabase;
+  const [{ value }] = await db
+    .select({ value: count() })
+    .from(accounts)
+    .where(isNull(accounts.deletedAt));
+
+  if (value > 0) {
+    return;
+  }
+
+  const ts = nowMs();
+  const rows: NewAccountRow[] = SEED_ACCOUNTS.map((item) => ({
+    id: createId(ts),
+    name: item.name,
+    type: item.type,
+    openingBalanceMinor: 0,
+    archived: false,
+    sort: item.sort,
+    createdAt: ts,
+    updatedAt: ts,
+    deletedAt: null,
+  }));
+  await db.insert(accounts).values(rows);
+}
 
 export function getActiveAccounts(): Promise<AccountRow[]> {
   return listActiveAccounts();

@@ -1,7 +1,6 @@
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
 
-import { initializeDatabase, moduleRegistry, recordDiagnostic } from '@/core';
+import { initializeDatabase, isAndroid, isWeb, moduleRegistry, recordDiagnostic } from '@/core';
 import { parseQuickEntry } from '@/modules/parser';
 import { materializeDueRecurringRules } from '@/modules/recurring';
 import {
@@ -29,7 +28,7 @@ export function resetNotificationChannelSetup(): void {
 }
 
 export async function hasNotificationPermission(): Promise<boolean> {
-  if (Platform.OS === 'web') {
+  if (isWeb) {
     return false;
   }
   const perms = await Notifications.getPermissionsAsync();
@@ -37,7 +36,7 @@ export async function hasNotificationPermission(): Promise<boolean> {
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
-  if (Platform.OS === 'web') {
+  if (isWeb) {
     return false;
   }
   const existing = await Notifications.getPermissionsAsync();
@@ -49,13 +48,13 @@ export async function requestNotificationPermission(): Promise<boolean> {
 }
 
 export async function ensureChannelAndCategory(): Promise<void> {
-  if (Platform.OS === 'web') {
+  if (isWeb) {
     return;
   }
 
   if (!setupPromise) {
     setupPromise = (async () => {
-      if (Platform.OS === 'android') {
+      if (isAndroid) {
         const lockscreenVisible = await getNotificationLockscreenVisible().catch(() => false);
         await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, {
           name: 'Quick capture',
@@ -138,7 +137,7 @@ function buildOngoingNotificationPayload(title: string, body?: string) {
 }
 
 export async function refreshOngoingNotification(overrideTitle?: string): Promise<boolean> {
-  if (Platform.OS === 'web') {
+  if (isWeb) {
     return false;
   }
 
@@ -164,10 +163,7 @@ export async function refreshOngoingNotification(overrideTitle?: string): Promis
   await Notifications.scheduleNotificationAsync({
     identifier: ONGOING_NOTIFICATION_ID,
     content: buildOngoingNotificationPayload(overrideTitle ?? content.title, content.body),
-    trigger:
-      Platform.OS === 'android'
-        ? { channelId: NOTIFICATION_CHANNEL_ID }
-        : null,
+    trigger: isAndroid ? { channelId: NOTIFICATION_CHANNEL_ID } : null,
   });
 
   return true;
@@ -178,7 +174,7 @@ export async function refreshOngoingNotification(overrideTitle?: string): Promis
  * automatically reverts to the summary even if the headless background task exits immediately.
  */
 async function scheduleNativeFeedbackRestore(): Promise<void> {
-  if (Platform.OS === 'web') {
+  if (isWeb) {
     return;
   }
   feedbackLockUntil = Date.now() + 2800;
@@ -192,7 +188,7 @@ async function scheduleNativeFeedbackRestore(): Promise<void> {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds: 3,
         repeats: false,
-        channelId: Platform.OS === 'android' ? NOTIFICATION_CHANNEL_ID : undefined,
+        channelId: isAndroid ? NOTIFICATION_CHANNEL_ID : undefined,
       },
     });
   } catch (err: unknown) {

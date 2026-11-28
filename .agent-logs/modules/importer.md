@@ -9,8 +9,10 @@ tags:
 related:
   - "[[Home]]"
   - "[[decisions/ADR-0006-phase9-splits-importer-currency]]"
+  - "[[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]"
   - "[[features/phase-9-splits-importer-and-currency]]"
   - "[[sessions/2026-11-27-phase-9-implementation]]"
+  - "[[sessions/2026-11-28-phase7-followups-and-scalability-completion]]"
 ---
 
 # Module: `importer`
@@ -18,17 +20,14 @@ related:
 > Back to [[Home]]
 
 ## Purpose
-Provides an offline-only statement importer (`/import`) supporting `.csv` files (with column auto-detection and `CsvColumnMapSheet` override) and pasted bank/UPI SMS lines. Classifies rows via `parser` (`loadParserContext()` + `runParserPipeline()`), flags ±24h duplicate transactions on the target account, and inserts verified rows in one SQLite transaction (`source: 'import'`) with coalesced `EventBus` refreshes.
+Provides an offline-only statement importer (`/import`) supporting `.csv` files (with column auto-detection and `CsvColumnMapSheet` override) and pasted bank/UPI SMS lines. Classifies rows via `parser` (`loadParserContext()` + `runParserPipeline()`), flags ±24h duplicate transactions on the target account, and inserts verified rows in one synchronous SQLite transaction (`source: 'import'`) with coalesced `EventBus` refreshes.
 
 ## Key Files
-- `src/modules/importer/csv.ts` (RFC-4180 parser, flexible date parser, header inference)
-- `src/modules/importer/sms-parser.ts` (multi-line bank/UPI SMS extractor)
-- `src/modules/importer/dedup.ts` (`matchDuplicatesAgainstExisting`)
-- `src/modules/importer/repo.ts` (bounded ±24h lookup + batch insert + `refreshSearchIndex()`)
-- `src/modules/importer/service.ts`, `manifest.ts`, `index.ts`, `schema.ts`
-- `src/modules/importer/ui/ImporterScreen.tsx`, `components/ImportPreviewRow.tsx`, `sheets/CsvColumnMapSheet.tsx`, `src/app/import.tsx`
+- `src/modules/importer/{csv,sms-parser,dedup,repo,service,manifest,index,schema}.ts`
+- `src/modules/importer/hooks/useImporterController.ts`
+- `src/modules/importer/ui/ImporterScreen.tsx` (153 lines), `components/{ImportPreviewRow,ImporterSourcePanel}.tsx`, `sheets/CsvColumnMapSheet.tsx`, `src/app/import.tsx`
 
 ## Linked Decisions, Features & Sessions
-- Decisions: [[decisions/ADR-0006-phase9-splits-importer-currency]]
+- Decisions: [[decisions/ADR-0006-phase9-splits-importer-currency]], [[decisions/ADR-0008-sqlite-test-harness-manifest-slots-and-zip-backup]]
 - Features: [[features/phase-9-splits-importer-and-currency]]
-- Sessions: [[sessions/2026-11-27-phase-9-implementation]]
+- Sessions: [[sessions/2026-11-27-phase-9-implementation]], [[sessions/2026-11-28-phase7-followups-and-scalability-completion]]

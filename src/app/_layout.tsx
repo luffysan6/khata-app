@@ -12,31 +12,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
   initializeDatabase,
-  isWarmResetSuppressed,
+  moduleRegistry,
   recordDiagnostic,
   useAppTheme,
-  useCurrencyStore,
-  useThemePreferenceStore,
 } from '@/core';
 import { registerModules } from '@/modules';
-import { useCaptureStore } from '@/modules/capture';
-import {
-  ACTION_IDS,
-  handleInlineNotificationResponse,
-  refreshOngoingNotification,
-} from '@/modules/notification';
-import { materializeDueRecurringRules } from '@/modules/recurring';
-import {
-  getAppLockEnabled,
-  getCurrencyConfig,
-  getThemePreference,
-  useAppLockStore,
-} from '@/modules/settings';
-import { purgeExpiredDeletedTransactions } from '@/modules/transactions';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const WARM_RESET_THRESHOLD_MS = 30_000;
 const FOREGROUND_REFRESH_COOLDOWN_MS = 15_000;
 
 function LaunchBehaviorBridge({ ready }: { ready: boolean }) {
@@ -46,26 +29,19 @@ function LaunchBehaviorBridge({ ready }: { ready: boolean }) {
   const appStateRef = useRef(AppState.currentState);
 
   useEffect(() => {
-    QuickActions.setItems([
-      {
-        id: 'add_expense',
-        title: 'Add expense',
-        icon: 'add',
-        params: { type: 'expense' },
-      },
-      {
-        id: 'add_income',
-        title: 'Add income',
-        icon: 'add',
-        params: { type: 'income' },
-      },
-    ]).catch(() => undefined);
+    const items = moduleRegistry.getQuickActions().map((item) => ({
+      id: item.id,
+      title: item.title,
+      icon: item.icon,
+      params: { route: item.route, ...(item.params ?? {}) },
+    }));
+    QuickActions.setItems(items).catch(() => undefined);
   }, []);
 
   useQuickActionCallback((action) => {
+    const route = typeof action.params?.route === 'string' ? action.params.route : '/capture';
     const nextType = action.params?.type === 'income' ? 'income' : 'expense';
-    useCaptureStore.getState().bumpSession(nextType);
-    router.replace('/capture');
+    router.replace(`${route}?type=${nextType}&reset=${Date.now()}` as never);
   });
 
   useEffect(() => {
@@ -74,40 +50,27 @@ function LaunchBehaviorBridge({ ready }: { ready: boolean }) {
     }
 
     lastForegroundRefreshAtRef.current = Date.now();
-    purgeExpiredDeletedTransactions().catch((err: unknown) => {
-      recordDiagnostic('app.purgeTrash', err);
+    moduleRegistry.runAppReadyHooks((moduleId, err) => {
+      recordDiagnostic(`app.ready.${moduleId}`, err);
     });
-    materializeDueRecurringRules()
-      .then(() => refreshOngoingNotification())
-      .catch((err: unknown) => {
-        recordDiagnostic('app.initialRefresh', err);
-      });
 
     const routeFromResponse = (response: Notifications.NotificationResponse) => {
-      const { actionIdentifier, userText } = response;
-      if (
-        actionIdentifier === ACTION_IDS.ADD_EXPENSE ||
-        actionIdentifier === ACTION_IDS.ADD_INCOME
-      ) {
-        handleInlineNotificationResponse(actionIdentifier, userText).catch((err: unknown) => {
-          recordDiagnostic('app.inlineNotification', err);
+      const payload = {
+        actionIdentifier: response.actionIdentifier,
+        userText: response.userText,
+        data: (response.notification.request.content.data ?? {}) as Record<string, unknown>,
+      };
+      moduleRegistry
+        .dispatchNotificationResponse(payload, (route) => {
+          if (route.startsWith('/capture')) {
+            router.replace(route as never);
+          } else {
+            router.push(route as never);
+          }
+        })
+        .catch((err: unknown) => {
+          recordDiagnostic('app.notificationResponse', err);
         });
-        return;
-      }
-
-      if (response.notification.request.content.data?.kind === 'recurring_reminder') {
-        router.push('/recurring');
-        return;
-      }
-
-      if (
-        actionIdentifier === ACTION_IDS.OPEN_CAPTURE ||
-        (actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER &&
-          response.notification.request.content.data?.kind === 'ongoing_capture')
-      ) {
-        useCaptureStore.getState().bumpSession('expense');
-        router.replace('/capture');
-      }
     };
 
     const responseSub = Notifications.addNotificationResponseReceivedListener(routeFromResponse);
@@ -139,23 +102,26 @@ function LaunchBehaviorBridge({ ready }: { ready: boolean }) {
 
       if (nextState === 'active') {
         const now = Date.now();
-        if (now - lastForegroundRefreshAtRef.current >= FOREGROUND_REFRESH_COOLDOWN_MS) {
+        const refreshDue =
+          now - lastForegroundRefreshAtRef.current >= FOREGROUND_REFRESH_COOLDOWN_MS;
+        if (refreshDue) {
           lastForegroundRefreshAtRef.current = now;
-          materializeDueRecurringRules()
-            .then(() => refreshOngoingNotification())
-            .catch((err: unknown) => {
-              recordDiagnostic('app.foregroundRefresh', err);
-            });
         }
-        if (backgroundedAtRef.current !== null) {
-          const elapsed = now - backgroundedAtRef.current;
-          backgroundedAtRef.current = null;
-          if (elapsed > WARM_RESET_THRESHOLD_MS && !isWarmResetSuppressed()) {
-            useAppLockStore.getState().lockIfEnabled();
-            useCaptureStore.getState().bumpSession('expense');
-            router.replace('/capture');
+        const elapsedMs =
+          backgroundedAtRef.current !== null ? now - backgroundedAtRef.current : 0;
+        backgroundedAtRef.current = null;
+
+        moduleRegistry.runForegroundResumeHooks(
+          {
+            elapsedMs,
+            cold: false,
+            refreshDue,
+            navigate: (route) => router.replace(route as never),
+          },
+          (moduleId, err) => {
+            recordDiagnostic(`app.resume.${moduleId}`, err);
           }
-        }
+        );
       }
     });
 
@@ -183,14 +149,9 @@ export default function RootLayout() {
 
     initializeDatabase()
       .then(async () => {
-        const [pref, lockEnabled, currency] = await Promise.all([
-          getThemePreference(),
-          getAppLockEnabled(),
-          getCurrencyConfig(),
-        ]);
-        useThemePreferenceStore.getState().setPreference(pref);
-        useAppLockStore.getState().setEnabled(lockEnabled);
-        useCurrencyStore.getState().setCurrency(currency);
+        await moduleRegistry.runAppReadyHooks((moduleId, err) => {
+          recordDiagnostic(`app.init.${moduleId}`, err);
+        });
         if (active) {
           setReady(true);
         }

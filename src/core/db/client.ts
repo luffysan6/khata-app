@@ -43,3 +43,7 @@ export function initializeDatabase(): Promise<AppDatabase> {
 export function refreshSearchIndex(): void {
   rebuildTransactionsFts(sqlite);
 }
+
+export function resetDatabaseClientForTests(): void {
+  initPromise = null;
+}

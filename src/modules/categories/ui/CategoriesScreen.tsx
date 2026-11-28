@@ -1,15 +1,16 @@
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { memo, useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-  BottomSheetModal,
+  FloatingAddButton,
   ScreenHeader,
   SegmentedControl,
-  SheetHeader,
   categoryHues,
+  eventBus,
+  recordDiagnostic,
   useAppTheme,
 } from '@/core';
 import type { CategoryKind, CategoryRow } from '../schema';
@@ -19,59 +20,13 @@ import {
   setCategoryArchived,
   updateCategory,
 } from '../service';
+import { CategoryRowItem } from './components/CategoryRowItem';
+import { CategoryFormSheet } from './sheets/CategoryFormSheet';
 
 const KIND_OPTIONS: ReadonlyArray<{ value: CategoryKind; label: string }> = [
-  { value: 'expense', label: 'Expense' },
+  { value: 'expense', label: 'Expenses' },
   { value: 'income', label: 'Income' },
 ];
-
-const PALETTE = Object.values(categoryHues);
-
-const CategoryRowItem = memo(function CategoryRowItem({
-  item,
-  onPress,
-}: {
-  item: CategoryRow;
-  onPress: (item: CategoryRow) => void;
-}) {
-  const theme = useAppTheme();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      android_ripple={{ color: theme.colors.ripple }}
-      onPress={() => onPress(item)}
-      style={[
-        styles.row,
-        {
-          minHeight: theme.touch.minTarget,
-          paddingHorizontal: theme.spacing.lg,
-          paddingVertical: theme.spacing.md,
-          backgroundColor: theme.colors.bg.surface,
-          borderBottomWidth: theme.touch.hairline,
-          borderBottomColor: theme.colors.border.hairline,
-          gap: theme.spacing.md,
-        },
-      ]}
-    >
-      <View style={[styles.dot, { backgroundColor: item.color }]} />
-      <Text
-        style={[
-          theme.typography.bodyMedium,
-          styles.rowLabel,
-          { color: item.archived ? theme.colors.ink.muted : theme.colors.ink.primary },
-        ]}
-      >
-        {item.name}
-      </Text>
-      {item.archived ? (
-        <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
-          Archived
-        </Text>
-      ) : null}
-    </Pressable>
-  );
-});
 
 export function CategoriesScreen() {
   const theme = useAppTheme();
@@ -79,87 +34,104 @@ export function CategoriesScreen() {
 
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [showArchived, setShowArchived] = useState(false);
-  const [items, setItems] = useState<CategoryRow[]>([]);
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [editing, setEditing] = useState<CategoryRow | null>(null);
-  const [formName, setFormName] = useState('');
-  const [formColor, setFormColor] = useState<string>(PALETTE[0]);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [editingCategory, setEditingCategory] = useState<CategoryRow | null>(null);
+  const [name, setName] = useState('');
+  const [color, setColor] = useState<string>(categoryHues.amber);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    const rows = await getAllCategories(kind, showArchived);
-    setItems(rows);
+    try {
+      const list = await getAllCategories(kind, showArchived);
+      setCategories(list);
+      setErrorMessage(null);
+    } catch (err: unknown) {
+      setErrorMessage(recordDiagnostic('categories.load', err));
+    }
   }, [kind, showArchived]);
 
   useFocusEffect(
     useCallback(() => {
-      loadData().catch(() => undefined);
+      void loadData();
     }, [loadData])
   );
 
+  useEffect(() => {
+    const refresh = () => void loadData();
+    const unsubs = [
+      eventBus.on('category.updated', refresh),
+      eventBus.on('transactions.bulkChanged', refresh),
+    ];
+    return () => unsubs.forEach((u) => u());
+  }, [loadData]);
+
   const openCreate = () => {
-    setEditing(null);
-    setFormName('');
-    setFormColor(PALETTE[0]);
+    setEditingCategory(null);
+    setName('');
+    setColor(categoryHues.amber);
     setFormError(null);
     setSheetOpen(true);
   };
 
-  const openEdit = useCallback((row: CategoryRow) => {
-    setEditing(row);
-    setFormName(row.name);
-    setFormColor(row.color);
+  const openEdit = (item: CategoryRow) => {
+    setEditingCategory(item);
+    setName(item.name);
+    setColor(item.color);
     setFormError(null);
     setSheetOpen(true);
-  }, []);
+  };
 
   const handleSave = async () => {
-    if (saving) {
-      return;
-    }
     setSaving(true);
     setFormError(null);
     try {
-      if (editing) {
-        await updateCategory(editing.id, {
-          name: formName,
-          kind: editing.kind,
-          color: formColor,
+      if (editingCategory) {
+        await updateCategory(editingCategory.id, {
+          name: name.trim(),
+          kind: editingCategory.kind,
+          color,
         });
       } else {
         await createCategory({
-          name: formName,
+          name: name.trim(),
           kind,
-          color: formColor,
+          color,
         });
       }
       setSheetOpen(false);
       await loadData();
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Could not save category');
+      setFormError(recordDiagnostic('categories.save', err));
     } finally {
       setSaving(false);
     }
   };
 
   const handleToggleArchive = async () => {
-    if (!editing) {
+    if (!editingCategory) {
       return;
     }
-    await setCategoryArchived(editing.id, !editing.archived);
-    setSheetOpen(false);
-    await loadData();
+    setSaving(true);
+    try {
+      await setCategoryArchived(editingCategory.id, !editingCategory.archived);
+      setSheetOpen(false);
+      await loadData();
+    } catch (err: unknown) {
+      setFormError(recordDiagnostic('categories.archive', err));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const renderItem = useCallback(
-    ({ item }: { item: CategoryRow }) => <CategoryRowItem item={item} onPress={openEdit} />,
-    [openEdit]
-  );
-
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.bg.canvas }]}>
+    <SafeAreaView
+      edges={['top', 'bottom']}
+      style={[styles.safe, { backgroundColor: theme.colors.bg.canvas }]}
+    >
       <ScreenHeader
         title="Categories"
         onBack={() => router.back()}
@@ -167,18 +139,11 @@ export function CategoriesScreen() {
           <Pressable
             accessibilityRole="button"
             android_ripple={{ color: theme.colors.ripple }}
-            onPress={openCreate}
-            style={[
-              styles.barBtn,
-              {
-                minWidth: theme.touch.minTarget,
-                minHeight: theme.touch.minTarget,
-                paddingHorizontal: theme.spacing.sm,
-              },
-            ]}
+            onPress={() => setShowArchived((v) => !v)}
+            style={[styles.headerBtn, { paddingHorizontal: theme.spacing.md }]}
           >
-            <Text style={[theme.typography.bodyMedium, { color: theme.colors.accentInk }]}>
-              Add
+            <Text style={[theme.typography.metaMedium, { color: theme.colors.accentInk }]}>
+              {showArchived ? 'Hide archived' : 'Show archived'}
             </Text>
           </Pressable>
         }
@@ -188,203 +153,69 @@ export function CategoriesScreen() {
         style={{
           paddingHorizontal: theme.spacing.lg,
           paddingVertical: theme.spacing.md,
-          gap: theme.spacing.sm,
+          backgroundColor: theme.colors.bg.surface,
           borderBottomWidth: theme.touch.hairline,
           borderBottomColor: theme.colors.border.hairline,
         }}
       >
         <SegmentedControl options={KIND_OPTIONS} value={kind} onChange={setKind} />
-        <View style={styles.filterBar}>
-          <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
-            {`${items.length} categories`}
+      </View>
+
+      {errorMessage ? (
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingVertical: theme.spacing.sm,
+            backgroundColor: theme.colors.bg.surface,
+            borderBottomWidth: theme.touch.hairline,
+            borderBottomColor: theme.colors.money.danger,
+          }}
+        >
+          <Text style={[theme.typography.meta, { color: theme.colors.money.danger }]}>
+            {errorMessage}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            android_ripple={{ color: theme.colors.ripple }}
-            onPress={() => setShowArchived((prev) => !prev)}
-            style={[styles.barBtn, { minHeight: theme.touch.minTarget, paddingHorizontal: theme.spacing.sm }]}
-          >
-            <Text style={[theme.typography.meta, { color: theme.colors.accentInk }]}>
-              {showArchived ? 'Hide archived' : 'Show archived'}
-            </Text>
-          </Pressable>
         </View>
-      </View>
+      ) : null}
 
-      <View style={styles.listWrap}>
-        <FlashList
-          data={items}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 32 }}
-        />
-      </View>
-
-      <BottomSheetModal visible={sheetOpen} onClose={() => setSheetOpen(false)}>
-        <SheetHeader
-          title={editing ? 'Edit category' : 'New category'}
-          onClose={() => setSheetOpen(false)}
-          closeLabel="Close"
-        />
-
-        <ScrollView keyboardShouldPersistTaps="handled">
-          <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
-            <View style={{ gap: theme.spacing.xs }}>
-              <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>Name</Text>
-              <TextInput
-                value={formName}
-                onChangeText={setFormName}
-                placeholder="Groceries"
-                placeholderTextColor={theme.colors.ink.muted}
-                maxLength={32}
-                style={[
-                  theme.typography.body,
-                  {
-                    minHeight: theme.touch.minTarget,
-                    paddingHorizontal: theme.spacing.md,
-                    borderRadius: theme.radius.compact,
-                    borderWidth: theme.touch.hairline,
-                    borderColor: theme.colors.border.hairline,
-                    backgroundColor: theme.colors.bg.subtle,
-                    color: theme.colors.ink.primary,
-                  },
-                ]}
-              />
-            </View>
-
-            <View style={{ gap: theme.spacing.sm }}>
-              <Text style={[theme.typography.meta, { color: theme.colors.ink.muted }]}>
-                Color dot
-              </Text>
-              <View style={[styles.paletteRow, { gap: theme.spacing.sm }]}>
-                {PALETTE.map((hex) => {
-                  const selected = hex === formColor;
-                  return (
-                    <Pressable
-                      key={hex}
-                      accessibilityRole="button"
-                      android_ripple={{ color: theme.colors.ripple }}
-                      onPress={() => setFormColor(hex)}
-                      style={[
-                        styles.swatch,
-                        {
-                          borderRadius: theme.radius.compact,
-                          borderWidth: selected ? 1.5 : theme.touch.hairline,
-                          borderColor: selected
-                            ? theme.colors.border.strong
-                            : theme.colors.border.hairline,
-                          backgroundColor: selected
-                            ? theme.colors.bg.subtle
-                            : theme.colors.bg.surface,
-                        },
-                      ]}
-                    >
-                      <View style={[styles.swatchDot, { backgroundColor: hex }]} />
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            {formError ? (
-              <Text style={[theme.typography.meta, { color: theme.colors.money.danger }]}>
-                {formError}
-              </Text>
-            ) : null}
-
-            <Pressable
-              accessibilityRole="button"
-              android_ripple={{ color: theme.colors.rippleOnAccent }}
-              onPress={handleSave}
-              disabled={saving}
-              style={[
-                styles.primaryBtn,
-                {
-                  minHeight: 52,
-                  borderRadius: theme.radius.control,
-                  backgroundColor: theme.colors.accent,
-                  opacity: saving ? 0.7 : 1,
-                },
-              ]}
-            >
-              <Text style={[theme.typography.bodyMedium, { color: theme.colors.onAccent }]}>
-                {saving ? 'Saving' : 'Save'}
-              </Text>
-            </Pressable>
-
-            {editing ? (
-              <Pressable
-                accessibilityRole="button"
-                android_ripple={{ color: theme.colors.ripple }}
-                onPress={handleToggleArchive}
-                style={[styles.barBtn, { minHeight: theme.touch.minTarget }]}
-              >
-                <Text
-                  style={[
-                    theme.typography.bodyMedium,
-                    {
-                      color: editing.archived
-                        ? theme.colors.accentInk
-                        : theme.colors.money.danger,
-                    },
-                  ]}
-                >
-                  {editing.archived ? 'Restore category' : 'Archive category'}
-                </Text>
-              </Pressable>
-            ) : null}
+      <FlashList
+        data={categories}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <CategoryRowItem item={item} onPress={openEdit} />}
+        ListEmptyComponent={
+          <View style={{ padding: theme.spacing.xl, gap: theme.spacing.sm }}>
+            <Text style={[theme.typography.bodyMedium, { color: theme.colors.ink.primary }]}>
+              No categories found
+            </Text>
           </View>
-        </ScrollView>
-      </BottomSheetModal>
+        }
+        contentContainerStyle={{ paddingBottom: 96 }}
+      />
+
+      <FloatingAddButton onPress={openCreate} accessibilityLabel="Add category" />
+
+      <CategoryFormSheet
+        visible={sheetOpen}
+        editingCategory={editingCategory}
+        name={name}
+        color={color}
+        saving={saving}
+        formError={formError}
+        onChangeName={setName}
+        onChangeColor={setColor}
+        onSave={() => void handleSave()}
+        onToggleArchive={() => void handleToggleArchive()}
+        onClose={() => setSheetOpen(false)}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
   },
-  barBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  listWrap: {
-    flex: 1,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  rowLabel: {
-    flex: 1,
-  },
-  paletteRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  swatch: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  swatchDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  primaryBtn: {
-    width: '100%',
+  headerBtn: {
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
